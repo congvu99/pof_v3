@@ -1,0 +1,40 @@
+---
+import type { CvContent } from '../content/types';
+import { SECTION_IDS } from '../content/types';
+import { UI } from '../i18n/ui';
+import MetricLine from './MetricLine.astro';
+import SceneSection from './SceneSection.astro';
+
+interface Props {
+  content: CvContent;
+}
+
+const { content } = Astro.props;
+const { experience, profile } = content;
+const ui = UI[content.locale];
+---
+
+<SceneSection id={SECTION_IDS.experience} posterAlt={experience.posterAlt} size="long" posterFocus="30% 50%">
+  <article class="text-shadow-film" aria-labelledby="experience-title">
+    <p class="kicker">{experience.kicker}</p>
+    <h2 id="experience-title" class="experience-title font-serif font-semibold text-balance">
+      {experience.position} <span class="text-gold">|</span>
+      {experience.company}
+    </h2>
+    <p class="text-xs tracking-[0.14em] text-parchment-mute uppercase">{experience.period}</p>
+    <p class="mt-4 text-sm leading-relaxed text-parchment-dim md:text-base">{profile.summary}</p>
+    <MetricLine metric={experience.metric} />
+    <p class="mt-4 text-xs tracking-[0.14em] text-parchment-mute uppercase">
+      <span class="text-gold">{ui.techStack}</span>
+      {experience.tech.join(' · ')}
+    </p>
+  </article>
+</SceneSection>
+
+<style>
+  .experience-title {
+    margin: 0.6rem 0 0.4rem;
+    font-size: clamp(1.9rem, 4vw, 3.4rem);
+    line-height: 1.05;
+  }
+</style>

@@ -1,0 +1,8 @@
+dist
+.astro
+node_modules
+plans
+package-lock.json
+.lighthouseci
+test-results
+playwright-report

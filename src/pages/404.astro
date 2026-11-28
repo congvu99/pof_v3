@@ -1,0 +1,46 @@
+---
+import '@fontsource/be-vietnam-pro/latin-400.css';
+import '@fontsource/be-vietnam-pro/vietnamese-400.css';
+import '@fontsource/cormorant-garamond/latin-600.css';
+import '@fontsource/cormorant-garamond/vietnamese-600.css';
+import '../styles/global.css';
+import { DEFAULT_LOCALE, LOCALES } from '../content/types';
+
+// Trang lỗi song ngữ: Nginx trả trang này cho mọi đường dẫn không tồn tại, chưa biết người xem dùng ngôn ngữ nào.
+const MESSAGES = {
+  vi: { heading: 'Lạc khỏi hải trình', body: 'Trang bạn tìm không có trên hải đồ.', link: 'Về trang chính' },
+  en: {
+    heading: 'Off the charted route',
+    body: 'The page you are looking for is not on the chart.',
+    link: 'Back to the portfolio',
+  },
+} as const;
+---
+
+<!doctype html>
+<html lang={DEFAULT_LOCALE}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>404 · Vũ Chí Công</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#030405" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="flex min-h-svh flex-col items-center justify-center gap-12 px-5 py-16 text-center">
+      <p class="font-serif text-7xl font-semibold tracking-[0.2em] text-gold" aria-hidden="true">
+        404
+      </p>
+      {LOCALES.map((locale) => (
+        <section lang={locale} class="max-w-md">
+          <h1 class="font-serif text-3xl font-semibold">{MESSAGES[locale].heading}</h1>
+          <p class="mt-2 text-parchment-dim">{MESSAGES[locale].body}</p>
+          <a href={`/${locale}/`} class="btn-outline mt-5">
+            {MESSAGES[locale].link}
+          </a>
+        </section>
+      ))}
+    </main>
+  </body>
+</html>

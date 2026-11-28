@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://victorvu-my-portfolio.info/sitemap-index.xml

@@ -1,0 +1,66 @@
+---
+/*
+ * Trang thử engine, chỉ có ở chế độ dev: /dev/stage/?t=4&lang=vi&w=1600&h=900
+ * Dùng để so khung hình với bản xem thử và chụp poster (scripts/capture-posters.mjs).
+ */
+export function getStaticPaths() {
+  return import.meta.env.PROD ? [] : [{ params: { scene: 'stage' } }];
+}
+---
+
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Cinematic stage (dev)</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <script>
+      import '@fontsource/cormorant-garamond/600.css';
+      import '@fontsource/cormorant-garamond/700.css';
+      import '@fontsource/cormorant-garamond/600-italic.css';
+      import { getContent, LOCALES, type Locale } from '../../content';
+      import { CinematicEngine } from '../../cinematic/engine';
+
+      /** Số khung hình vẽ trước khi báo sẵn sàng, để texture và shader đã ổn định. */
+      const WARM_FRAMES = 30;
+      const query = new URLSearchParams(location.search);
+      const lang = (LOCALES as readonly string[]).includes(query.get('lang') ?? '')
+        ? (query.get('lang') as Locale)
+        : 'vi';
+      const width = Number(query.get('w')) || window.innerWidth;
+      const height = Number(query.get('h')) || window.innerHeight;
+      const canvas = document.getElementById('stage') as HTMLCanvasElement;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      async function startStage(): Promise<void> {
+        await document.fonts.ready;
+        const engine = new CinematicEngine({ canvas, labels: getContent(lang).chapters.map((c) => c.mapLabel) });
+        engine.resize(width, height);
+        engine.setTime(Number(query.get('t')) || 0, true);
+        let frames = 0;
+        const tick = (): void => {
+          engine.renderFrame();
+          if (++frames === WARM_FRAMES) document.body.dataset.ready = 'true';
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+
+      void startStage();
+    </script>
+  </body>
+</html>

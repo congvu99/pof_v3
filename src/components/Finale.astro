@@ -1,0 +1,45 @@
+---
+import type { CvContent } from '../content/types';
+import { SECTION_IDS } from '../content/types';
+import { UI } from '../i18n/ui';
+import ContactBlock from './ContactBlock.astro';
+import SceneSection from './SceneSection.astro';
+
+interface Props {
+  content: CvContent;
+}
+
+const { content } = Astro.props;
+const { finale, profile } = content;
+const ui = UI[content.locale];
+---
+
+<SceneSection id={SECTION_IDS.contact} posterAlt={finale.posterAlt} size="long" posterFocus="60% 50%" centered>
+  <div class="text-shadow-film">
+    <h2 class="finale-title font-serif font-semibold">{finale.heading}</h2>
+    <p class="mt-3 mb-8 text-xs tracking-[0.26em] text-gold uppercase md:text-sm">{finale.subheading}</p>
+    <div class="mb-10 flex flex-wrap justify-center gap-3">
+      <a href={profile.contact.cvPath} class="btn-gold" download>
+        {ui.downloadCv}
+      </a>
+      <a href={`mailto:${profile.contact.email}`} class="btn-outline">
+        {ui.contact}
+      </a>
+    </div>
+    <ContactBlock contact={profile.contact} location={profile.location} locale={content.locale} />
+    <p class="mt-10 text-xs tracking-[0.18em] text-parchment-mute uppercase">
+      © {profile.name} ·{' '}
+      <a class="underline-offset-4 hover:text-gold" href={`#${SECTION_IDS.top}`}>
+        {ui.backToTop}
+      </a>
+    </p>
+  </div>
+</SceneSection>
+
+<style>
+  .finale-title {
+    font-size: clamp(2.2rem, 6vw, 4.6rem);
+    line-height: 1.05;
+    letter-spacing: 0.04em;
+  }
+</style>

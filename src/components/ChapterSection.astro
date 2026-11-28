@@ -1,0 +1,71 @@
+---
+import type { Chapter, Locale } from '../content/types';
+import { UI } from '../i18n/ui';
+import MetricLine from './MetricLine.astro';
+import SceneSection from './SceneSection.astro';
+
+interface Props {
+  chapter: Chapter;
+  locale: Locale;
+}
+
+const { chapter, locale } = Astro.props;
+const ui = UI[locale];
+const headingId = `${chapter.id}-title`;
+---
+
+<SceneSection id={chapter.id} posterAlt={chapter.posterAlt}>
+  <article class="text-shadow-film" aria-labelledby={headingId}>
+    <p class="kicker">{chapter.kicker}</p>
+    <h2 id={headingId} class="chapter-title font-serif font-semibold text-balance">
+      {chapter.title}
+    </h2>
+    <p class="text-sm leading-relaxed text-parchment-dim md:text-base">{chapter.description}</p>
+
+    {chapter.highlights.length > 0 && (
+      <ul class="chapter-highlights mt-4 space-y-1.5 text-sm text-parchment-dim" aria-label={ui.highlights}>
+        {chapter.highlights.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    )}
+
+    {chapter.metric && <MetricLine metric={chapter.metric} />}
+
+    <dl class="mt-4 space-y-1 text-xs tracking-[0.14em] text-parchment-mute uppercase">
+      {chapter.role && (
+        <div class="flex flex-wrap gap-x-2">
+          <dt class="text-gold">{ui.role}</dt>
+          <dd>{chapter.role}</dd>
+        </div>
+      )}
+      <div class="flex flex-wrap gap-x-2">
+        <dt class="text-gold">{ui.techStack}</dt>
+        <dd>{chapter.tech.join(' · ')}</dd>
+      </div>
+    </dl>
+  </article>
+</SceneSection>
+
+<style>
+  .chapter-title {
+    margin: 0.6rem 0 0.8rem;
+    font-size: clamp(2rem, 4.4vw, 3.75rem);
+    line-height: 1.04;
+  }
+
+  .chapter-highlights li {
+    position: relative;
+    padding-left: 1.1rem;
+  }
+
+  .chapter-highlights li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.65em;
+    width: 0.45rem;
+    height: 1px;
+    background: var(--color-gold);
+  }
+</style>

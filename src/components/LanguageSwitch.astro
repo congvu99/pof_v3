@@ -1,0 +1,51 @@
+---
+import type { Locale } from '../content/types';
+import { otherLocale, UI } from '../i18n/ui';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const target = otherLocale(locale);
+const ui = UI[locale];
+---
+
+<a
+  href={`/${target}/`}
+  hreflang={target}
+  lang={UI[target].htmlLang}
+  class="lang-switch inline-flex min-h-10 min-w-10 items-center justify-center border border-parchment/40 px-2.5 text-xs font-semibold tracking-[0.18em] text-parchment hover:bg-parchment/10"
+  aria-label={`${ui.switchLanguage} (${ui.otherLanguageLabel})`}
+  data-lang-switch
+  data-lang-base={`/${target}/`}
+>
+  {ui.otherLanguageLabel}
+</a>
+
+<script>
+  // Giữ #chặng đang xem khi đổi ngôn ngữ: cập nhật href theo section đang chiếm giữa khung nhìn.
+  const links = document.querySelectorAll<HTMLAnchorElement>('[data-lang-switch]');
+  const sections = document.querySelectorAll<HTMLElement>('[data-scene-section]');
+
+  const setTarget = (id: string) => {
+    links.forEach((link) => {
+      link.href = `${link.dataset.langBase ?? '/'}#${id}`;
+    });
+  };
+
+  if (links.length > 0 && sections.length > 0 && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.find((entry) => entry.isIntersecting);
+        if (visible) setTarget(visible.target.id);
+      },
+      // Dải hẹp ở giữa khung nhìn: chỉ một section giao nhau tại một thời điểm.
+      { rootMargin: '-50% 0px -50% 0px' },
+    );
+    sections.forEach((section) => observer.observe(section));
+  }
+  // Chỉ giữ hash là id của một section có thật; hash lạ hoặc mã hoá sai thì bỏ qua.
+  const initialId = location.hash.slice(1);
+  if (initialId && document.getElementById(initialId)?.hasAttribute('data-scene-section')) setTarget(initialId);
+</script>

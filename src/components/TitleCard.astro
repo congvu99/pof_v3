@@ -1,0 +1,75 @@
+---
+import type { CvContent } from '../content/types';
+import { SECTION_IDS } from '../content/types';
+import { UI } from '../i18n/ui';
+import SceneSection from './SceneSection.astro';
+
+interface Props {
+  content: CvContent;
+}
+
+const { content } = Astro.props;
+const ui = UI[content.locale];
+---
+
+<SceneSection id={SECTION_IDS.top} posterAlt={content.hero.posterAlt} eager size="hero" posterFocus="62% 50%">
+  <div class="title-card text-shadow-film">
+    <p class="kicker !tracking-[0.5em] before:!hidden">{content.hero.kicker}</p>
+    <h1 class="title-heading font-serif font-semibold uppercase">{content.hero.heading}</h1>
+    <div class="title-rule" aria-hidden="true"></div>
+    <p class="mt-4 font-serif text-2xl font-semibold tracking-[0.28em] uppercase md:text-3xl">{content.profile.name}</p>
+    <p class="mt-2 max-w-xl text-sm tracking-wide text-parchment-dim md:text-base">{content.profile.role}</p>
+    <p class="mt-6 max-w-xl font-serif text-xl text-parchment italic md:text-2xl">{content.hero.tagline}</p>
+    <a
+      href={`#${SECTION_IDS.experience}`}
+      class="scroll-hint mt-10 inline-flex items-center gap-3 text-xs tracking-[0.22em] text-gold uppercase"
+    >
+      <span aria-hidden="true" class="scroll-hint__line"></span>
+      {ui.scrollHint}
+    </a>
+  </div>
+</SceneSection>
+
+<style>
+  .title-card {
+    padding-bottom: 2rem;
+  }
+
+  .title-heading {
+    margin: 0.75rem 0 1rem -0.05em;
+    font-size: clamp(3.25rem, 13vw, 8.5rem);
+    line-height: 1;
+    letter-spacing: 0.12em;
+  }
+
+  @media (min-width: 768px) {
+    .title-heading {
+      font-size: clamp(4rem, 8.4vw, 8rem);
+      white-space: nowrap;
+    }
+  }
+
+  .title-rule {
+    height: 1px;
+    width: min(20rem, 60%);
+    background: linear-gradient(90deg, var(--color-gold), transparent);
+  }
+
+  .scroll-hint {
+    text-decoration: none;
+  }
+
+  .scroll-hint__line {
+    display: inline-block;
+    width: 1px;
+    height: 2.5rem;
+    background: linear-gradient(180deg, transparent, var(--color-gold));
+  }
+
+  @media (min-width: 768px) {
+    .title-card {
+      margin-block: auto;
+      padding-bottom: 0;
+    }
+  }
+</style>

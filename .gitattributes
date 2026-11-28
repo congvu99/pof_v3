@@ -1,0 +1,6 @@
+# Giữ LF cho mọi file văn bản: script deploy và cấu hình Nginx chạy trên Linux.
+* text=auto eol=lf
+*.pdf binary
+*.avif binary
+*.webp binary
+*.png binary

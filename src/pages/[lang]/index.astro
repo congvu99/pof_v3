@@ -1,0 +1,42 @@
+---
+import ChapterSection from '../../components/ChapterSection.astro';
+import CinematicStage from '../../components/CinematicStage';
+import ExperienceSection from '../../components/ExperienceSection.astro';
+import FilmOverlay from '../../components/FilmOverlay.astro';
+import Finale from '../../components/Finale.astro';
+import SkillsSection from '../../components/SkillsSection.astro';
+import TitleCard from '../../components/TitleCard.astro';
+import TopBar from '../../components/TopBar.astro';
+import { getContent, LOCALES, type Locale } from '../../content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export function getStaticPaths() {
+  return LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const locale = Astro.params.lang as Locale;
+const content = getContent(locale);
+const mapLabels = content.chapters.map((chapter) => chapter.mapLabel);
+---
+
+<BaseLayout
+  locale={locale}
+  title={content.meta.title}
+  description={content.meta.description}
+  ogImage="/posters/top.webp"
+  preloadImage="/posters/top.avif"
+>
+  <TopBar content={content} />
+  {/* Màn hẹp chỉ dùng poster tĩnh: không tải React, three.js. */}
+  <CinematicStage client:media="(min-width: 768px)" labels={mapLabels} />
+  <FilmOverlay subtitle={content.charting.subtitle} />
+  <main id="main" class="relative z-10">
+    <TitleCard content={content} />
+    <ExperienceSection content={content} />
+    {content.chapters.map((chapter) => (
+      <ChapterSection chapter={chapter} locale={locale} />
+    ))}
+    <SkillsSection content={content} />
+    <Finale content={content} />
+  </main>
+</BaseLayout>

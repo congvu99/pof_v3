@@ -1,0 +1,156 @@
+---
+import { sceneRangeOf } from '../cinematic/scene-ranges';
+
+interface Props {
+  id: string;
+  posterAlt: string;
+  /** Ảnh đầu trang là ứng viên LCP: tải ngay, không lazy. */
+  eager?: boolean;
+  /** Chiều cao section trên màn hình rộng, đủ để tàu đi hết đoạn đường của chặng. */
+  size?: 'hero' | 'chapter' | 'long' | 'flow';
+  /** Vị trí cắt poster trên màn hình hẹp, để tàu và đảo vẫn trong khung. */
+  posterFocus?: string;
+  /** Chữ nằm giữa khung (màn kết) thay vì bên trái. */
+  centered?: boolean;
+}
+
+const { id, posterAlt, eager = false, size = 'chapter', posterFocus = '68% 50%', centered = false } = Astro.props;
+const range = sceneRangeOf(id);
+const poster = `/posters/${id}`;
+---
+
+<section
+  id={id}
+  class:list={['scene relative', `scene--${size}`]}
+  data-scene-section
+  data-scene-from={range.from}
+  data-scene-to={range.to}
+  data-scene-hold={range.hold}
+>
+  <div class="scene-bg pointer-events-none sticky top-0 h-svh overflow-hidden">
+    <picture>
+      <source srcset={`${poster}.avif`} type="image/avif" />
+      <img
+        class="scene-poster absolute inset-0 h-full w-full object-cover"
+        style={`--poster-focus: ${posterFocus}`}
+        src={`${poster}.webp`}
+        alt={posterAlt}
+        width="1600"
+        height="900"
+        loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={eager ? 'high' : 'auto'}
+        decoding={eager ? 'sync' : 'async'}
+      />
+    </picture>
+    <div class:list={['scene-scrim absolute inset-0', centered && 'scene-scrim--center']}></div>
+  </div>
+  <div class="scene-body relative">
+    <div class:list={['scene-content', centered && 'scene-content--center']}>
+      <slot />
+    </div>
+  </div>
+</section>
+
+<style>
+  .scene-bg {
+    margin-bottom: -100svh;
+  }
+
+  .scene-poster {
+    object-position: var(--poster-focus);
+    transition: opacity 0.8s ease;
+  }
+
+  /* Lớp phủ tối phía chữ để tương phản chữ trên ảnh đạt tối thiểu 4,5:1. */
+  .scene-scrim {
+    background: linear-gradient(180deg, rgb(0 0 0 / 0.55) 0%, rgb(0 0 0 / 0.72) 55%, rgb(0 0 0 / 0.86) 100%);
+  }
+
+  .scene-body {
+    min-height: 100svh;
+    display: flex;
+    padding: 6rem 1.25rem 3rem;
+  }
+
+  .scene-content {
+    width: 100%;
+    max-width: 40rem;
+    margin-top: auto;
+  }
+
+  .scene-content--center {
+    margin-inline: auto;
+    margin-block: auto;
+    text-align: center;
+  }
+
+  @media (min-width: 768px) {
+    .scene-poster {
+      object-position: 50% 50%;
+    }
+
+    .scene-scrim {
+      background: linear-gradient(72deg, rgb(0 0 0 / 0.84) 0%, rgb(0 0 0 / 0.6) 34%, rgb(0 0 0 / 0.08) 64%);
+    }
+
+    .scene-scrim--center {
+      background: radial-gradient(
+        ellipse at 50% 50%,
+        rgb(0 0 0 / 0.62) 0%,
+        rgb(0 0 0 / 0.35) 60%,
+        rgb(0 0 0 / 0.15) 100%
+      );
+    }
+
+    .scene-body {
+      padding: 0 clamp(2rem, 6vw, 6rem);
+    }
+
+    /* Chữ đứng yên trong khung khi người xem cuộn qua chặng, cảnh phía sau chạy theo. */
+    .scene-content {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      max-width: min(46rem, 52vw);
+      margin-top: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 6rem 0 clamp(3rem, 12vh, 8rem);
+    }
+
+    .scene-content--center {
+      max-width: 52rem;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .scene--hero .scene-body {
+      min-height: 100svh;
+    }
+
+    .scene--chapter .scene-body {
+      min-height: 200svh;
+    }
+
+    .scene--long .scene-body {
+      min-height: 240svh;
+    }
+
+    .scene--flow .scene-body {
+      min-height: 160svh;
+    }
+
+    .scene--flow .scene-content {
+      position: static;
+      height: auto;
+      max-width: min(64rem, 100%);
+      padding: 7rem 0 5rem;
+      justify-content: center;
+    }
+  }
+
+  :global(html.cinematic-on) .scene-poster {
+    opacity: 0;
+  }
+</style>

@@ -1,0 +1,57 @@
+---
+import type { Contact, Locale } from '../content/types';
+import { UI } from '../i18n/ui';
+
+interface Props {
+  contact: Contact;
+  location: string;
+  locale: Locale;
+}
+
+const { contact, location, locale } = Astro.props;
+const ui = UI[locale];
+---
+
+<dl class="contact-list mx-auto grid max-w-xl gap-3 text-left sm:grid-cols-3 sm:text-center">
+  <div>
+    <dt>{ui.email}</dt>
+    <dd>
+      <a href={`mailto:${contact.email}`}>{contact.email}</a>
+    </dd>
+  </div>
+  <div>
+    <dt>{ui.phone}</dt>
+    <dd>
+      <a href={`tel:${contact.phoneHref}`}>{contact.phone}</a>
+    </dd>
+  </div>
+  <div>
+    <dt>{ui.location}</dt>
+    <dd>{location}</dd>
+  </div>
+</dl>
+
+<style>
+  .contact-list dt {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-gold);
+  }
+
+  .contact-list dd {
+    margin: 0.15rem 0 0;
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+  }
+
+  .contact-list a {
+    color: var(--color-parchment);
+    text-underline-offset: 3px;
+  }
+
+  .contact-list a:hover {
+    color: var(--color-gold);
+  }
+</style>

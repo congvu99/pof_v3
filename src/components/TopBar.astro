@@ -1,0 +1,94 @@
+---
+import type { CvContent } from '../content/types';
+import { SECTION_IDS } from '../content/types';
+import { UI } from '../i18n/ui';
+import LanguageSwitch from './LanguageSwitch.astro';
+
+interface Props {
+  content: CvContent;
+}
+
+const { content } = Astro.props;
+const ui = UI[content.locale];
+// Điều hướng chặng: số thứ tự ngắn gọn, tên đầy đủ nằm trong title/aria-label.
+const chapterLinks = content.chapters.map((chapter, i) => ({
+  href: `#${chapter.id}`,
+  label: String(i + 1).padStart(2, '0'),
+  title: chapter.title,
+}));
+---
+
+<header class="topbar fixed inset-x-0 top-0 z-40">
+  <div class="mx-auto flex h-16 max-w-[90rem] items-center gap-2 px-4 sm:gap-3 md:px-8">
+    <a
+      href={`#${SECTION_IDS.top}`}
+      class="mr-auto font-serif text-lg font-semibold tracking-[0.12em] whitespace-nowrap text-parchment uppercase"
+    >
+      <span class="hidden sm:inline">{content.profile.name}</span>
+      <span class="sm:hidden" aria-hidden="true">
+        V.C.C
+      </span>
+      <span class="sr-only sm:hidden">{content.profile.name}</span>
+    </a>
+
+    <nav aria-label={ui.primaryNav} class="hidden lg:block">
+      <ul class="flex items-center gap-1 text-xs font-medium tracking-[0.14em] uppercase">
+        <li>
+          <a class="nav-link" href={`#${SECTION_IDS.experience}`}>
+            {ui.experienceNav}
+          </a>
+        </li>
+        {chapterLinks.map((link) => (
+          <li>
+            <a class="nav-link" href={link.href} title={link.title} aria-label={link.title}>
+              {link.label}
+            </a>
+          </li>
+        ))}
+        <li>
+          <a class="nav-link" href={`#${SECTION_IDS.skills}`}>
+            {ui.skillsNav}
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <LanguageSwitch locale={content.locale} />
+    <a href={`#${SECTION_IDS.contact}`} class="btn-outline !px-3 sm:!px-4">
+      {ui.contact}
+    </a>
+    <a href={content.profile.contact.cvPath} class="btn-gold !px-3 sm:!px-4" download>
+      {ui.downloadCv}
+    </a>
+  </div>
+</header>
+
+<style>
+  .topbar {
+    background: linear-gradient(180deg, rgb(3 4 5 / 0.88), rgb(3 4 5 / 0.6));
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid rgb(233 191 120 / 0.14);
+  }
+
+  /* Màn hẹp: thu khoảng chữ để "Liên hệ" và "Tải CV" luôn nằm trên một dòng. */
+  @media (max-width: 639px) {
+    .topbar :global(.btn-gold),
+    .topbar :global(.btn-outline) {
+      letter-spacing: 0.04em;
+      font-size: 0.75rem;
+    }
+  }
+
+  .nav-link {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    padding: 0 0.6rem;
+    color: var(--color-parchment-dim);
+    text-decoration: none;
+  }
+
+  .nav-link:hover {
+    color: var(--color-gold);
+  }
+</style>
