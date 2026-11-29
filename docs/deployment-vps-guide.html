@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deploy Portfolio VPS</title>
+<meta name="description" content="Deploy portfolio Hải trình (Astro tĩnh + nginx) lên VPS dùng chung Caddy, tên miền victorvu-my-portfolio.info.">
+<style>
+:root{
+  --bg:#f7f6f2;--surface:#ffffff;--surface-2:#f0eee8;--text:#1d1c1a;--muted:#5d5a53;--border:#dedad0;
+  --accent:#1f6f5c;--accent-soft:#e1f0eb;--warn:#8a5a00;--warn-soft:#fbf0d9;--danger:#9b2c2c;--danger-soft:#fbe4e4;
+  --code-bg:#1e1f22;--code-text:#e8e6e1;--code-var:#ffd479;--code-comment:#8f98a3;
+  --radius:10px;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141412;--surface:#1c1c1a;--surface-2:#252522;--text:#ebe9e4;--muted:#a8a49b;--border:#34332f;
+  --accent:#5cc3a6;--accent-soft:#17312a;--warn:#e8b64c;--warn-soft:#342a14;--danger:#f08a8a;--danger-soft:#3a1d1d;
+  --code-bg:#0f0f0e;--code-text:#e8e6e1;
+}}
+:root[data-theme="dark"]{
+  --bg:#141412;--surface:#1c1c1a;--surface-2:#252522;--text:#ebe9e4;--muted:#a8a49b;--border:#34332f;
+  --accent:#5cc3a6;--accent-soft:#17312a;--warn:#e8b64c;--warn-soft:#342a14;--danger:#f08a8a;--danger-soft:#3a1d1d;
+  --code-bg:#0f0f0e;--code-text:#e8e6e1;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto;gap:32px;padding:24px 16px 80px}
+nav.toc{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav.toc ol{list-style:none;padding:0;margin:0}
+nav.toc a{display:block;padding:5px 10px;border-radius:6px;color:var(--muted);text-decoration:none}
+nav.toc a:hover,nav.toc a.active{background:var(--surface-2);color:var(--text)}
+main{min-width:0}
+header.hero h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 8px}
+header.hero p{color:var(--muted);margin:0 0 20px;max-width:70ch}
+h2{font-size:24px;margin:56px 0 12px;padding-top:8px;border-top:1px solid var(--border)}
+h2 .n{color:var(--accent);font-variant-numeric:tabular-nums;margin-right:8px}
+h3{font-size:18px;margin:28px 0 8px}
+p,li{max-width:78ch}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.cmd{position:relative;margin:12px 0 6px}
+.cmd pre{margin:0;background:var(--code-bg);color:var(--code-text);padding:14px 16px;border-radius:var(--radius);overflow-x:auto;font:13.5px/1.55 var(--mono)}
+.cmd pre code{background:none;padding:0;font-size:inherit;color:inherit;overflow-wrap:normal}
+.cmd .where{position:absolute;top:0;left:12px;transform:translateY(-50%);font:600 11px/1 system-ui;letter-spacing:.04em;text-transform:uppercase;background:var(--accent);color:#fff;padding:4px 7px;border-radius:5px}
+.cmd .where.win{background:#3b5bab}
+.cmd .where.file{background:#7a4fa3}
+.cmd button.copy{position:absolute;top:8px;right:8px;background:#ffffff1a;color:#fff;border:1px solid #ffffff33;border-radius:6px;font:12px system-ui;padding:4px 9px;cursor:pointer}
+.cmd button.copy:hover{background:#ffffff33}
+.v{color:var(--code-var)}
+.c{color:var(--code-comment)}
+.explain{margin:4px 0 18px;padding:0 0 0 14px;border-left:3px solid var(--border)}
+.explain li{margin:3px 0}
+.explain li b{font-family:var(--mono);font-weight:600;font-size:.88em}
+.box{border-radius:var(--radius);padding:12px 16px;margin:16px 0;border:1px solid var(--border);background:var(--surface)}
+.box.ok{background:var(--accent-soft);border-color:transparent}
+.box.warn{background:var(--warn-soft);border-color:transparent}
+.box.danger{background:var(--danger-soft);border-color:transparent}
+.box strong:first-child{display:block;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface-2)}
+.vars{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:0 0 12px}
+.vars label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.vars input{font:14px var(--mono);padding:8px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);min-width:0}
+.diagram{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:16px 0}
+.node{flex:1 1 150px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;font-size:14px;min-width:0}
+.node b{display:block;font-size:15px}
+.node small{color:var(--muted);overflow-wrap:anywhere}
+.arrow{align-self:center;color:var(--muted);font-size:20px}
+.check{list-style:none;padding-left:0}
+.check li::before{content:"☐ ";color:var(--accent)}
+.theme-toggle{float:right;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:13px}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr;gap:8px}
+  nav.toc{position:static;max-height:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px}
+  .arrow{transform:rotate(90deg);flex-basis:100%;text-align:center}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Mục lục">
+  <ol>
+    <li><a href="#vars">Thông số của bạn</a></li>
+    <li><a href="#c0">0. Tổng thể</a></li>
+    <li><a href="#c1">1. Repo đã sẵn sàng</a></li>
+    <li><a href="#c2">2. Clone code</a></li>
+    <li><a href="#c3">3. Chạy app</a></li>
+    <li><a href="#c4">4. Tên miền + Caddy</a></li>
+    <li><a href="#c5">5. Cập nhật &amp; vận hành</a></li>
+    <li><a href="#c6">6. Quay về bản cũ</a></li>
+    <li><a href="#c7">7. Xử lý sự cố</a></li>
+    <li><a href="#q">Câu hỏi còn mở</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <button class="theme-toggle" type="button" id="themeToggle">Sáng / Tối</button>
+  <h1>Deploy portfolio lên VPS</h1>
+  <p>Chạy portfolio Hải trình (Astro tĩnh, phục vụ bằng nginx trong Docker) trên VPS đang chạy BookSnap và LingoBrain, dùng chung Caddy. Site không có database, không có bí mật, không cần backup. Làm lần lượt chương 2 → 4, mất khoảng 15 phút cộng thời gian DNS cập nhật.</p>
+</header>
+
+<section id="vars">
+  <h3>Thông số của bạn</h3>
+  <p>Điền vào đây, các lệnh bên dưới tự cập nhật (tô vàng). Chỉ lưu trong trình duyệt này.</p>
+  <div class="vars">
+    <label>IP server <input data-key="IP" value="62.171.135.240" autocomplete="off"></label>
+    <label>Tên miền chính <input data-key="DOMAIN" value="victorvu-my-portfolio.info" autocomplete="off"></label>
+    <label>Tên miền DuckDNS (chuyển hướng) <input data-key="DUCKDNS" value="pof.congvu.duckdns.org" autocomplete="off"></label>
+    <label>Repo portfolio <input data-key="REPO" value="https://github.com/congvu99/pof_v3.git" autocomplete="off"></label>
+  </div>
+  <div class="box">
+    <strong>Nhãn trên mỗi khối lệnh</strong>
+    <span style="background:#3b5bab;color:#fff;padding:1px 6px;border-radius:4px;font-size:12px">WINDOWS</span> máy tính của bạn ·
+    <span style="background:var(--accent);color:#fff;padding:1px 6px;border-radius:4px;font-size:12px">SERVER</span> phiên <code>ssh vps</code>, user <code>deploy</code> ·
+    <span style="background:#7a4fa3;color:#fff;padding:1px 6px;border-radius:4px;font-size:12px">FILE</span> nội dung một file.
+    Mỗi khối lệnh: bấm <b>Copy</b>, dán <b>nguyên khối</b>.
+  </div>
+  <div class="box warn">
+    <strong>Điều kiện trước</strong>
+    Đã làm xong chương 1–5 của <a href="../../BookSnap/docs/deployment-vps-guide.html">hướng dẫn VPS BookSnap</a>: SSH bằng key (<code>ssh vps</code>), firewall, Docker, Caddy dùng chung + mạng <code>web</code>, thư mục <code>/srv/apps</code> thuộc user <code>deploy</code>.
+    Đổi tên miền ở ô trên chỉ đổi lệnh trong trang này; tên miền thật nằm trong <code>deploy/pof.caddy</code> và <code>site</code> của <code>astro.config.mjs</code> ở repo.
+  </div>
+</section>
+
+<h2 id="c0"><span class="n">0</span>Tổng thể</h2>
+<div class="diagram">
+  <div class="node"><b>Người xem</b><small>https://<span data-v="DOMAIN"></span></small></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>Caddy</b><small>đã có sẵn, cổng 80/443, HTTPS tự động. <code>www.</code> + DuckDNS → 301 về tên miền chính</small></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>pof:8080</b><small>nginx chạy bằng user <code>nginx</code>, file tĩnh, header bảo mật, <code>/healthz</code>. Không mở cổng ra host</small></div>
+</div>
+<table>
+  <tr><th>Thành phần</th><th>Trên VPS</th></tr>
+  <tr><td>HTML, JS, CSS, poster, CV PDF</td><td>Dựng lại từ repo mỗi lần deploy (<code>npm ci</code> + <code>astro build</code> trong image). Không có dữ liệu nào cần giữ hay backup</td></tr>
+  <tr><td>Header bảo mật (CSP, HSTS, …)</td><td>Do nginx trong container gửi (<code>deploy/security-headers.conf</code>), Caddy chỉ chuyển tiếp</td></tr>
+  <tr><td>Nén gzip</td><td>nginx nén; Caddy không bật <code>encode</code> cho site này</td></tr>
+</table>
+
+<h2 id="c1"><span class="n">1</span>Repo đã sẵn sàng</h2>
+<p>Repo đã có sẵn các file deploy, không phải tạo gì trên server:</p>
+<table>
+  <tr><th>File</th><th>Vai trò</th></tr>
+  <tr><td><code>Dockerfile</code></td><td>Tầng 1 <code>node:22-alpine</code> dựng site; tầng 2 <code>nginx:stable-alpine</code> chạy bằng user <code>nginx</code>, cổng 8080, HEALTHCHECK gọi <code>/healthz</code></td></tr>
+  <tr><td><code>compose.yml</code></td><td>Service <code>web</code>, mạng ngoài <code>web</code> alias <code>pof</code>, không có <code>ports</code>. Chỉ đọc (<code>read_only</code>, <code>/tmp</code> là tmpfs), bỏ mọi capability, giới hạn 128 MB</td></tr>
+  <tr><td><code>deploy/deploy.sh</code></td><td>pull → build (tag = commit) → thay container → đợi <code>/healthz</code> → lỗi thì quay về bản cũ</td></tr>
+  <tr><td><code>deploy/pof.caddy</code></td><td>Site Caddy: tên miền chính → <code>pof:8080</code>; <code>www.</code> + DuckDNS → 301</td></tr>
+  <tr><td><code>deploy/nginx.conf</code>, <code>security-headers.conf</code></td><td>Cache theo loại file, <code>/</code> → <code>/vi/</code>, CSP/HSTS</td></tr>
+  <tr><td><code>.gitattributes</code></td><td>Ép LF cho mọi file văn bản (Windows đang bật <code>autocrlf</code>)</td></tr>
+</table>
+<div class="box warn"><strong>Kiểm tra</strong>Trang GitHub của repo phải thấy <code>compose.yml</code>, <code>deploy/deploy.sh</code> và <code>deploy/pof.caddy</code>. Chưa thấy = chưa push.</div>
+
+<h2 id="c2"><span class="n">2</span>Clone code</h2>
+<div class="box danger"><strong>Chạy bằng user deploy</strong>Dấu nhắc phải là <code>deploy@…$</code>, không phải <code>root@…#</code>. Đang root thì gõ <code>su - deploy</code> trước. Chạy bằng root → file thuộc root → <code>deploy.sh</code> lỗi quyền khi ghi <code>.deployed-tag</code>.</div>
+<div class="cmd"><span class="where">Server</span><pre><code>cd /srv/apps
+git clone --depth 1 <span data-v="REPO"></span> pof
+cd /srv/apps/pof
+git log --oneline -1
+ls Dockerfile compose.yml deploy/
+free -h</code></pre></div>
+<ul class="explain">
+  <li><b>git clone</b> in <code>Cloning into 'pof'...</code>. Repo nhỏ, vài giây.</li>
+  <li><b>ls</b> in đủ <code>Dockerfile compose.yml</code> + <code>deploy.sh nginx.conf pof.caddy security-headers.conf</code>.</li>
+  <li><b>free -h</b>: cột <code>available</code> nên còn ≥ 1 GB. Bước build (<code>npm ci</code> + <code>astro build</code>) cần khoảng chừng đó; ít hơn thì xem <a href="#c7">chương 7</a> (build bị kill).</li>
+  <li>Không cần file <code>.env</code>: site tĩnh không có bí mật.</li>
+</ul>
+
+<h3>Làm lại từ đầu (clone lỗi / lỡ chạy bằng root)</h3>
+<div class="cmd"><span class="where">Server</span><pre><code>cd /srv/apps
+docker compose -f /srv/apps/pof/compose.yml down 2&gt;/dev/null || true
+sudo rm -rf /srv/apps/pof</code></pre></div>
+<ul class="explain">
+  <li>Không mất gì: site dựng lại hoàn toàn từ repo. Xoá xong chạy lại khối lệnh đầu chương 2.</li>
+  <li><b>cd /srv/apps</b> trước: xoá thư mục mình đang đứng bên trong thì mọi lệnh sau báo <code>No such file or directory</code>.</li>
+</ul>
+
+<h2 id="c3"><span class="n">3</span>Chạy app</h2>
+<div class="cmd"><span class="where">Server</span><pre><code>cd /srv/apps/pof
+bash deploy/deploy.sh
+docker compose ps
+docker compose logs --tail 20 web</code></pre></div>
+<ul class="explain">
+  <li>Script build image rồi chạy container, đợi <code>/healthz</code> trả 200. Lần đầu build 2–4 phút (tải image node, <code>npm ci</code>). Kết thúc bằng <code>deploy ok: &lt;commit&gt;</code>.</li>
+  <li><code>ps</code>: service <code>web</code> là <code>Up … (healthy)</code>. Cột PORTS chỉ ghi <code>8080/tcp</code>, không có <code>0.0.0.0:</code> → đúng, không mở cổng ra ngoài.</li>
+  <li>Log có thể có dòng <code>can not modify /etc/nginx/conf.d/default.conf (read-only file system?)</code>: bình thường, script khởi động của image nginx bỏ qua bước đó và chạy tiếp (repo dùng <code>nginx.conf</code> riêng, không dùng <code>conf.d</code>).</li>
+  <li>Báo <code>deploy FAILED</code>: đọc 60 dòng log script in ra, tra <a href="#c7">chương 7</a>.</li>
+</ul>
+<div class="cmd"><span class="where">Server</span><pre><code>docker run --rm --network web curlimages/curl -sI http://pof:8080/vi/ | head -5</code></pre></div>
+<p>Phải in <code>HTTP/1.1 200 OK</code>: Caddy sẽ thấy được container qua tên <code>pof</code> trên mạng <code>web</code>.</p>
+
+<h2 id="c4"><span class="n">4</span>Tên miền + Caddy</h2>
+<h3>4.1 Trỏ DNS (ở nơi quản lý tên miền <span data-v="DOMAIN"></span>)</h3>
+<table>
+  <tr><th>Loại</th><th>Tên</th><th>Giá trị</th><th>TTL</th></tr>
+  <tr><td>A</td><td><code>@</code></td><td><code><span data-v="IP"></span></code></td><td>300</td></tr>
+  <tr><td>A</td><td><code>www</code></td><td><code><span data-v="IP"></span></code></td><td>300</td></tr>
+</table>
+<ul class="explain">
+  <li>Đang trỏ về server khác: hạ TTL xuống 300 giây trước ít nhất 1 ngày, rồi mới đổi giá trị. Bản cũ vẫn chạy đến khi DNS cập nhật.</li>
+  <li>Xoá bản ghi <b>AAAA</b> của <code>@</code> và <code>www</code> nếu có (VPS chưa cấu hình IPv6 cho Caddy): Let's Encrypt sẽ thử IPv6 trước và xin chứng chỉ thất bại.</li>
+  <li>Dùng Cloudflare: để <b>DNS only</b> (mây xám). Bật proxy (mây cam) thì Caddy không tự xin được chứng chỉ theo cách mặc định.</li>
+  <li>DuckDNS (<code><span data-v="DUCKDNS"></span></code>) tự trỏ mọi tên con về IP, không cần tạo thêm.</li>
+</ul>
+<div class="cmd"><span class="where win">Windows</span><pre><code>nslookup <span data-v="DOMAIN"></span> 1.1.1.1
+nslookup www.<span data-v="DOMAIN"></span> 1.1.1.1
+nslookup <span data-v="DUCKDNS"></span> 1.1.1.1</code></pre></div>
+<div class="box danger"><strong>Chỉ sang 4.2 khi cả 3 lệnh in đúng <code><span data-v="IP"></span></code></strong>Reload Caddy khi DNS còn trỏ sai → Caddy xin chứng chỉ thất bại, thử lại liên tục và có thể chạm giới hạn của Let's Encrypt (phải chờ đến 1 giờ hoặc lâu hơn).</div>
+
+<h3>4.2 Gắn site vào Caddy</h3>
+<div class="cmd"><span class="where">Server</span><pre><code>cp /srv/apps/pof/deploy/pof.caddy /srv/caddy/conf/sites/pof.caddy
+cd /srv/caddy
+docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
+docker compose exec -w /etc/caddy caddy caddy reload
+docker compose logs --tail 30 caddy | grep -iE "certificate|error"</code></pre></div>
+<ul class="explain">
+  <li><b>cp</b>: <code>deploy/pof.caddy</code> trong repo là nguồn duy nhất. Không sửa thẳng file trong <code>/srv/caddy</code>.</li>
+  <li><b>validate</b> phải in <code>Valid configuration</code>.</li>
+  <li>Log Caddy có <code>certificate obtained successfully</code> cho cả 3 tên miền (có thể mất 1–2 phút).</li>
+</ul>
+<div class="cmd"><span class="where file">deploy/pof.caddy</span><pre><code>victorvu-my-portfolio.info {
+	reverse_proxy pof:8080
+}
+
+www.victorvu-my-portfolio.info, pof.congvu.duckdns.org {
+	redir https://victorvu-my-portfolio.info{uri} permanent
+}</code></pre></div>
+
+<h3>4.3 Kiểm tra</h3>
+<div class="cmd"><span class="where win">Windows</span><pre><code>curl.exe -sI https://<span data-v="DOMAIN"></span>/vi/
+curl.exe -s -o NUL -w "%{http_code} %{redirect_url}\n" https://<span data-v="DOMAIN"></span>/
+curl.exe -s -o NUL -w "%{http_code} %{redirect_url}\n" https://www.<span data-v="DOMAIN"></span>/en/
+curl.exe -s -o NUL -w "%{http_code} %{redirect_url}\n" https://<span data-v="DUCKDNS"></span>/
+curl.exe -s -o NUL -w "%{http_code}\n" https://<span data-v="DOMAIN"></span>/package.json</code></pre></div>
+<ul class="explain">
+  <li>Lệnh 1: <code>HTTP/1.1 200</code>, có <code>Content-Security-Policy</code>, <code>Strict-Transport-Security</code>, <code>X-Content-Type-Options</code>.</li>
+  <li>Lệnh 2: <code>301 https://<span data-v="DOMAIN"></span>/vi/</code>.</li>
+  <li>Lệnh 3: <code>301 https://<span data-v="DOMAIN"></span>/en/</code> (giữ nguyên đường dẫn).</li>
+  <li>Lệnh 4: <code>301 https://<span data-v="DOMAIN"></span>/</code>.</li>
+  <li>Lệnh 5: <code>404</code> (file mã nguồn không có trong image).</li>
+</ul>
+<div class="cmd"><span class="where">Server</span><pre><code>sudo ss -tlnp | grep -v 127.0.0.</code></pre></div>
+<p>Chỉ thấy 22, 80, 443. Thấy <code>8080</code> = có cổng lọt ra ngoài (xem lại <code>compose.yml</code>, không được có <code>ports</code>).</p>
+<ul class="check">
+  <li>Mở <code>https://<span data-v="DOMAIN"></span></code> → có ổ khoá, vào <code>/vi/</code>, cảnh 3D chạy trên màn rộng.</li>
+  <li>Đổi sang <code>/en/</code>, tải CV PDF được.</li>
+  <li>Điện thoại: thấy poster tĩnh, cuộn mượt.</li>
+  <li><code>https://<span data-v="DOMAIN"></span>/sitemap-index.xml</code> mở được, địa chỉ trong đó là tên miền chính.</li>
+</ul>
+
+<h2 id="c5"><span class="n">5</span>Cập nhật &amp; vận hành</h2>
+<h3>Phát hành bản mới (sau khi đã push)</h3>
+<div class="cmd"><span class="where win">Windows</span><pre><code>ssh vps "cd /srv/apps/pof &amp;&amp; bash deploy/deploy.sh"</code></pre></div>
+<ul class="explain">
+  <li>Trước khi push: <code>npm run check</code>, <code>npm run lint</code>, <code>npm test</code>, <code>npm run build</code> đều pass. Build hỏng ở máy thì cũng hỏng trên VPS (script sẽ giữ bản cũ).</li>
+  <li>JS/CSS có hash trong tên nên trình duyệt tự lấy bản mới; HTML luôn được kiểm lại (<code>no-cache</code>).</li>
+  <li>Không sửa file trực tiếp trên server: sửa ở repo → push → deploy.</li>
+  <li>Sửa <code>deploy/pof.caddy</code>: deploy xong chạy lại khối lệnh 4.2 (cp + validate + reload).</li>
+</ul>
+<table>
+  <tr><th>Script in ra</th><th>Ý nghĩa</th><th>Làm gì</th></tr>
+  <tr><td><code>deploy ok: …</code></td><td>Đang chạy commit mới</td><td>—</td></tr>
+  <tr><td><code>already at …</code></td><td>Server đã chạy commit mới nhất</td><td>Quên push? Hoặc build lại: <code>FORCE=1 bash deploy/deploy.sh</code></td></tr>
+  <tr><td><code>deploy FAILED … rolled back</code></td><td>Bản mới không lên, đã quay về bản cũ, site vẫn chạy</td><td>Đọc log, sửa, push, chạy lại</td></tr>
+  <tr><td><code>deploy khác đang chạy</code></td><td>Có lần deploy chưa xong</td><td>Đợi xong rồi chạy lại</td></tr>
+</table>
+
+<h3>Lệnh hay dùng (trong <code>/srv/apps/pof</code>)</h3>
+<table>
+  <tr><th>Việc</th><th>Lệnh</th></tr>
+  <tr><td>Trạng thái / log</td><td><code>docker compose ps</code> · <code>docker compose logs -f web</code></td></tr>
+  <tr><td>Bản đang chạy</td><td><code>cat .deployed-tag</code></td></tr>
+  <tr><td>Khởi động lại</td><td><code>docker compose restart web</code></td></tr>
+  <tr><td>RAM/CPU</td><td><code>docker stats</code> (giới hạn 128 MB, nginx thường dưới 20 MB)</td></tr>
+  <tr><td>Ổ đĩa</td><td><code>docker system df</code> · <code>docker builder prune -f</code></td></tr>
+</table>
+<div class="box"><strong>Giám sát</strong>Thêm monitor miễn phí (UptimeRobot) gọi <code>https://<span data-v="DOMAIN"></span>/healthz</code> 5 phút/lần. Khi chứng chỉ hết hạn hoặc container chết, monitor báo ngay.</div>
+
+<h2 id="c6"><span class="n">6</span>Quay về bản cũ bằng tay</h2>
+<div class="cmd"><span class="where">Server</span><pre><code>cd /srv/apps/pof
+docker images pof
+IMAGE_TAG=<span class="v">ma-commit</span> docker compose up -d --no-build web
+echo <span class="v">ma-commit</span> &gt; .deployed-tag</code></pre></div>
+<ul class="explain">
+  <li>Script chỉ giữ image của bản đang chạy và bản ngay trước đó. Cần quay về xa hơn: <code>git revert</code> ở repo → push → deploy.</li>
+  <li>Ghi lại <code>.deployed-tag</code> để lần deploy sau biết bản nào để quay về.</li>
+</ul>
+
+<h2 id="c7"><span class="n">7</span>Xử lý sự cố</h2>
+<table>
+  <tr><th>Hiện tượng</th><th>Nguyên nhân</th><th>Xử lý</th></tr>
+  <tr><td>502 Bad Gateway</td><td>Container chưa chạy, hoặc không ở mạng <code>web</code> / sai alias</td><td><code>docker compose ps</code>; lệnh kiểm cuối <a href="#c3">chương 3</a>; tên trong <code>pof.caddy</code> phải là <code>pof:8080</code></td></tr>
+  <tr><td>Trình duyệt báo lỗi chứng chỉ / Caddy log <code>challenge failed</code></td><td>DNS chưa trỏ đúng, còn bản ghi AAAA, hoặc Cloudflare đang bật proxy</td><td>Làm lại 4.1 tới khi <code>nslookup</code> đúng, rồi <code>docker compose restart caddy</code> trong <code>/srv/caddy</code></td></tr>
+  <tr><td><code>network web … not found</code></td><td>Chưa tạo mạng chung Caddy</td><td><code>docker network create web</code></td></tr>
+  <tr><td><code>permission denied … docker.sock</code></td><td><code>deploy</code> chưa thuộc nhóm docker</td><td><code>sudo usermod -aG docker deploy</code> → <code>exit</code> → <code>ssh vps</code> lại</td></tr>
+  <tr><td>Build dừng ở <code>npm ci</code> / <code>astro build</code>, <code>Killed</code> hoặc exit 137</td><td>Thiếu RAM lúc build</td><td><code>free -h</code>, <code>docker stats</code>; tạm dừng app khác hoặc thêm swap 2 GB rồi deploy lại</td></tr>
+  <tr><td>Container khởi động rồi tắt ngay, log báo <code>Read-only file system</code></td><td>nginx cần ghi vào chỗ ngoài <code>/tmp</code></td><td>Báo lại log; sửa ở repo (thêm tmpfs cho đường dẫn đó trong <code>compose.yml</code>), không tắt <code>read_only</code> trên server</td></tr>
+  <tr><td><code>$'\r': command not found</code></td><td>Script bị CRLF</td><td><code>sed -i 's/\r$//' deploy/*.sh</code>, rồi kiểm <code>.gitattributes</code> ở repo</td></tr>
+  <tr><td><code>Not possible to fast-forward</code></td><td>Có file bị sửa trực tiếp trên server</td><td><code>git reset --hard origin/main</code></td></tr>
+  <tr><td>Một subdomain khác của <span data-v="DOMAIN"></span> bỗng không vào được bằng HTTP</td><td>HSTS có <code>includeSubDomains</code>: trình duyệt ép HTTPS cho mọi tên con</td><td>Cho subdomain đó chạy HTTPS (qua Caddy là tự có)</td></tr>
+  <tr><td>Đầy ổ đĩa</td><td>Image và cache build cũ</td><td><code>docker system df</code>, <code>docker image prune -f</code>, <code>docker builder prune -f</code></td></tr>
+</table>
+
+<h2 id="q"><span class="n">?</span>Câu hỏi còn mở</h2>
+<ol>
+  <li>Tên miền <span data-v="DOMAIN"></span> hiện có đang trỏ về server nào khác không? Có thì cần hạ TTL trước 1 ngày và tắt bản cũ sau khi chuyển xong.</li>
+  <li>Có dùng <code>www.</code> không? Không dùng thì bỏ tên đó khỏi <code>deploy/pof.caddy</code> và không cần bản ghi DNS <code>www</code>.</li>
+</ol>
+</main>
+</div>
+<script>
+(function () {
+  var STORAGE_KEY = "pof-vps-vars";
+  var inputs = Array.prototype.slice.call(document.querySelectorAll(".vars input"));
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch (e) { saved = {}; }
+
+  inputs.forEach(function (input) {
+    if (saved[input.dataset.key]) input.value = saved[input.dataset.key];
+  });
+
+  function render() {
+    var values = {};
+    inputs.forEach(function (input) { values[input.dataset.key] = input.value.trim() || input.defaultValue; });
+    document.querySelectorAll("[data-v]").forEach(function (el) {
+      el.textContent = values[el.dataset.v] || "";
+      if (el.closest("pre")) el.classList.add("v");
+    });
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(values)); } catch (e) { /* storage unavailable */ }
+  }
+  inputs.forEach(function (input) { input.addEventListener("input", render); });
+  render();
+
+  document.querySelectorAll(".cmd pre").forEach(function (pre) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "copy";
+    btn.textContent = "Copy";
+    btn.addEventListener("click", function () {
+      var text = pre.innerText.replace(/\n$/, "");
+      var done = function () { btn.textContent = "Đã copy"; setTimeout(function () { btn.textContent = "Copy"; }, 1400); };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+      } else { fallback(text); done(); }
+    });
+    pre.parentNode.appendChild(btn);
+  });
+  function fallback(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+    ta.remove();
+  }
+
+  var root = document.documentElement;
+  try { var t = localStorage.getItem("vps-guide-theme"); if (t) root.dataset.theme = t; } catch (e) { /* ignore */ }
+  document.getElementById("themeToggle").addEventListener("click", function () {
+    var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("vps-guide-theme", root.dataset.theme); } catch (e) { /* ignore */ }
+  });
+
+  var links = Array.prototype.slice.call(document.querySelectorAll("nav.toc a"));
+  var targets = links.map(function (a) { return document.querySelector(a.getAttribute("href")); });
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (a) { a.classList.toggle("active", a.getAttribute("href") === "#" + entry.target.id); });
+      });
+    }, { rootMargin: "0px 0px -75% 0px" });
+    targets.forEach(function (t) { if (t) io.observe(t); });
+  }
+})();
+</script>
+</body>
+</html>

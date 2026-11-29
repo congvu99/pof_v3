@@ -2,7 +2,7 @@
 
 Portfolio song ngữ (`/vi/`, `/en/`) phong cách điện ảnh: con tàu ra khơi lúc bình minh, rồi máy quay lướt trên tấm hải đồ qua từng dự án. Cảnh 3D chạy theo thanh cuộn; mọi nội dung CV là HTML thật nên đọc được cả khi không có WebGL.
 
-Stack: Astro 7 (site tĩnh) · React island · Tailwind CSS 4 · three.js r187 (TypeScript thuần) · Nginx · Docker · GitLab CI.
+Stack: Astro 7 (site tĩnh) · React island · Tailwind CSS 4 · three.js r187 (TypeScript thuần) · Nginx · Docker · Caddy (reverse proxy dùng chung trên VPS).
 
 ## Chạy ở máy
 
@@ -36,7 +36,8 @@ src/
   cinematic/     Engine three.js: sea/ (cảnh biển), map/ (bàn hải đồ, đảo giấy), ship/, post/ (hậu kỳ)
   pages/         [lang]/index.astro, 404, trang gốc chuyển sang /vi/
 public/          Poster AVIF/WebP, CV PDF, favicon
-deploy/          nginx.conf, security-headers.conf
+deploy/          nginx.conf, security-headers.conf, deploy.sh (deploy trên VPS), pof.caddy (site Caddy)
+docs/            deployment-vps-guide.html (hướng dẫn deploy VPS)
 scripts/         capture-posters.mjs
 tests/           content/ (Vitest), e2e/ (Playwright)
 ```
@@ -57,17 +58,14 @@ docker run --rm -p 8080:8080 pof     # http://localhost:8080/vi/
 
 Image hai tầng: `node:22-alpine` dựng site, `nginx:stable-alpine` phục vụ, chạy bằng user `nginx`, cổng 8080, có `/healthz`.
 
-## Triển khai (GitLab CI)
+## Triển khai (VPS + Caddy)
 
-Pipeline `.gitlab-ci.yml`: `check` (kiểu, lint) → `test` → `build` → `image` (đẩy lên GitLab Container Registry) → `deploy` (bấm tay, chỉ nhánh mặc định).
+Chạy trên VPS dùng chung Caddy với các app khác. Container `pof` chỉ vào mạng Docker `web` (alias `pof`), không mở cổng ra host; Caddy lo HTTPS cho `victorvu-my-portfolio.info`, còn `www.` và `pof.congvu.duckdns.org` chuyển 301 về tên miền chính (`deploy/pof.caddy`).
 
-Khai báo ở Settings › CI/CD › Variables, bật Protected, không để trong repo:
+Phát hành bản mới sau khi push:
 
-| Biến              | Ý nghĩa                          |
-| ----------------- | -------------------------------- |
-| `VPS_HOST`        | Địa chỉ VPS                      |
-| `VPS_USER`        | User SSH có quyền chạy Docker    |
-| `VPS_SSH_KEY`     | Khóa riêng SSH                   |
-| `VPS_KNOWN_HOSTS` | Kết quả `ssh-keyscan <VPS_HOST>` |
+```bash
+ssh vps "cd /srv/apps/pof && bash deploy/deploy.sh"
+```
 
-Container lắng nghe `127.0.0.1:8080` trên VPS; reverse proxy (Nginx/Cloudflare) phía trước lo TLS cho tên miền `victorvu-my-portfolio.info`.
+`deploy/deploy.sh`: `git pull` → build image (tag = commit) → thay container → đợi `/healthz` → lỗi thì quay về bản trước. Cài đặt lần đầu, DNS, rollback và xử lý sự cố: [docs/deployment-vps-guide.html](docs/deployment-vps-guide.html).
