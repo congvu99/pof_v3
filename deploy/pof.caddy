@@ -1,0 +1,11 @@
+# Site Caddy cho portfolio. Trên VPS: cp deploy/pof.caddy /srv/caddy/conf/sites/pof.caddy rồi validate + reload.
+# Không bật encode: nginx trong container đã gzip, Caddy không nén lại response đã có Content-Encoding.
+# Header bảo mật (CSP, HSTS...) do nginx gửi, xem deploy/security-headers.conf.
+victorvu-my-portfolio.info {
+	reverse_proxy pof:8080
+}
+
+# Tên miền phụ chuyển hẳn về tên miền chính để canonical và sitemap chỉ có một địa chỉ.
+www.victorvu-my-portfolio.info, pof.congvu.duckdns.org {
+	redir https://victorvu-my-portfolio.info{uri} permanent
+}

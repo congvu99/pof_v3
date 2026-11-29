@@ -1,0 +1,24 @@
+# Chạy trên VPS dùng chung Caddy: container chỉ vào mạng ngoài `web` với alias `pof`,
+# không mở cổng ra host. Caddy gọi http://pof:8080. Deploy bằng deploy/deploy.sh.
+name: pof
+services:
+  web:
+    build: .
+    image: pof:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    # Site tĩnh không ghi gì ngoài pid và thư mục tạm của nginx, đều nằm trong /tmp (deploy/nginx.conf).
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      web:
+        aliases: [pof]
+    mem_limit: 128m
+
+networks:
+  web:
+    external: true

@@ -11,3 +11,6 @@ playwright-report/
 
 # Dữ liệu cục bộ của agent, không phải mã nguồn
 .claude/
+
+# Tag image đang chạy trên VPS, do deploy/deploy.sh ghi
+.deployed-tag

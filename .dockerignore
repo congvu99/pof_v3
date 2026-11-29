@@ -2,7 +2,9 @@ node_modules
 dist
 .astro
 .git
-.gitlab-ci.yml
+compose.yml
+docs
+.deployed-tag
 .env*
 plans
 tests
