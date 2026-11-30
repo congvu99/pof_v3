@@ -105,14 +105,14 @@ test.describe('snap theo ý định trên desktop', () => {
     expect(await scrollY(page)).toBeGreaterThan(last + TOLERANCE_PX);
   });
 
-  test('bật reduced-motion thì không snap', async ({ page }) => {
+  // Chủ dự án chọn snap cả khi hệ điều hành tắt hiệu ứng: nhiều máy Windows tắt sẵn mà người xem không biết.
+  test('bật reduced-motion vẫn snap trên desktop', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openPage(page);
     const points = await readingPoints(page);
     await jumpTo(page, points[1]);
     await page.mouse.wheel(0, NOTCH_PX);
-    await page.waitForTimeout(SETTLE_MS);
-    expect(Math.abs((await scrollY(page)) - points[2])).toBeGreaterThan(TOLERANCE_PX);
+    await expectSettledAt(page, points[2]);
   });
 
   test('viewport hẹp thì không snap', async ({ page }) => {
