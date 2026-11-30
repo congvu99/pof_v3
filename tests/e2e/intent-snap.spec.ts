@@ -13,6 +13,8 @@ const FRAME_MS = 16;
 const SHORT_VIEWPORT_H = 770;
 /** Dải letterbox dưới đáy của FilmOverlay (9svh). */
 const LETTERBOX_RATIO = 0.09;
+/** Chiều cao màn hình cho điểm đọc lẻ pixel (ngưỡng 3% không chia hết). */
+const FRACTIONAL_VIEWPORT_H = 730;
 /** Phần màn hình phía trên mép section ở điểm đọc; khớp ENTER_LINE của ScrollTimeline. */
 const ENTER_LINE = 0.03;
 /** Màn chờ rút chậm nhất sau MAX_WAIT_MS (7s) của PageLoader, cộng phần dư. */
@@ -57,6 +59,12 @@ async function expectSettledAt(page: Page, target: number): Promise<void> {
   expect(Math.abs((await scrollY(page)) - target)).toBeLessThanOrEqual(TOLERANCE_PX);
 }
 
+/** Dừng ở điểm đọc và đã qua ngưỡng đổi cảnh của stage (enter <= scrollY), để phim chiếu đúng chặng. */
+async function expectSettledOnReadingPoint(page: Page, point: number): Promise<void> {
+  await expectSettledAt(page, point);
+  expect(await scrollY(page)).toBeGreaterThanOrEqual(point);
+}
+
 test.describe('snap theo ý định trên desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'chỉ chạy ở project desktop');
 
@@ -65,7 +73,7 @@ test.describe('snap theo ý định trên desktop', () => {
     const points = await readingPoints(page);
     await jumpTo(page, points[1]);
     await page.mouse.wheel(0, NOTCH_PX);
-    await expectSettledAt(page, points[2]);
+    await expectSettledOnReadingPoint(page, points[2]);
   });
 
   test('chuỗi wheel giảm dần như quán tính chỉ đi một chặng', async ({ page }) => {
@@ -88,7 +96,19 @@ test.describe('snap theo ý định trên desktop', () => {
         }),
       { count: INERTIA_EVENTS, frameMs: FRAME_MS },
     );
-    await expectSettledAt(page, points[2]);
+    await expectSettledOnReadingPoint(page, points[2]);
+  });
+
+  test('điểm đọc lẻ pixel: snap dừng đã qua ngưỡng đổi cảnh, cả xuống lẫn lên', async ({ page }) => {
+    // 730 * 3% = 21,9px: điểm đọc có phần lẻ, trình duyệt làm tròn vị trí cuộn có thể dừng hụt ngưỡng.
+    await page.setViewportSize({ width: 1536, height: FRACTIONAL_VIEWPORT_H });
+    await openPage(page);
+    const points = await readingPoints(page);
+    await jumpTo(page, points[1]);
+    await page.mouse.wheel(0, NOTCH_PX);
+    await expectSettledOnReadingPoint(page, points[2]);
+    await page.mouse.wheel(0, -NOTCH_PX);
+    await expectSettledOnReadingPoint(page, points[1]);
   });
 
   test('wheel lên về điểm đọc trước đó', async ({ page }) => {
@@ -96,7 +116,7 @@ test.describe('snap theo ý định trên desktop', () => {
     const points = await readingPoints(page);
     await jumpTo(page, points[2]);
     await page.mouse.wheel(0, -NOTCH_PX);
-    await expectSettledAt(page, points[1]);
+    await expectSettledOnReadingPoint(page, points[1]);
   });
 
   test('tại điểm đọc cuối, wheel xuống cuộn tự do không bị kéo ngược', async ({ page }) => {
@@ -152,7 +172,7 @@ test.describe('snap theo ý định trên desktop', () => {
     const points = await readingPoints(page);
     await jumpTo(page, points[1]);
     await page.mouse.wheel(0, NOTCH_PX);
-    await expectSettledAt(page, points[2]);
+    await expectSettledOnReadingPoint(page, points[2]);
   });
 
   test('viewport hẹp thì không snap', async ({ page }) => {

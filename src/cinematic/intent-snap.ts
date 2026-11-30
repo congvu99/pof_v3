@@ -15,6 +15,8 @@ const INERTIA_QUIET_MS = 200;
 const INTENT_THRESHOLD_PX = 40;
 /** Đứng cách điểm đọc trong phạm vi này coi như đang ở điểm đó (làm tròn subpixel khi cuộn). */
 const POINT_TOLERANCE_PX = 2;
+/** Dừng vượt điểm đọc chừng này để chắc chắn đã qua ngưỡng đổi cảnh; mắt không thấy được 1px. */
+const PAST_THRESHOLD_PX = 1;
 /** Chiều cao một dòng khi wheel báo theo dòng (Firefox). */
 const LINE_HEIGHT_PX = 16;
 /** Chỉ snap trên desktop. Không xét prefers-reduced-motion: nhiều máy Windows tắt hiệu ứng sẵn, người xem không chủ động chọn. */
@@ -132,8 +134,12 @@ export class IntentSnap {
     this.glideTo(target);
   };
 
-  private glideTo(target: number): void {
+  private glideTo(point: number): void {
     const from = window.scrollY;
+    // Điểm đọc thường lẻ pixel và trình duyệt làm tròn vị trí cuộn, có thể dừng hụt ngưỡng đổi cảnh của
+    // stage (enter <= scrollY) khiến phim vẫn chiếu chặng trước. Làm tròn lên rồi vượt thêm một chút.
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const target = Math.min(maxScroll, Math.ceil(point) + PAST_THRESHOLD_PX);
     const startedAt = performance.now();
     this.state = 'snapping';
     this.snapDirection = Math.sign(target - from);
