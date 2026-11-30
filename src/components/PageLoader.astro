@@ -1,4 +1,6 @@
 ---
+import CompassRose from './CompassRose.astro';
+
 interface Props {
   /** Tên hành trình hiện dưới la bàn. */
   title: string;
@@ -7,45 +9,11 @@ interface Props {
 }
 
 const { title, status } = Astro.props;
-/** Số vạch chia trên vành la bàn: 32 hướng gió như la bàn hàng hải. */
-const TICK_COUNT = 32;
-const ticks = Array.from({ length: TICK_COUNT }, (_, i) => ({
-  angle: (360 / TICK_COUNT) * i,
-  major: i % 4 === 0,
-}));
 ---
 
 {/* Chỉ để trang trí: nội dung trang vẫn nằm sẵn trong HTML, trình đọc màn hình không phải chờ. */}
 <div class="page-loader" aria-hidden="true" data-page-loader>
-  <svg class="loader-compass" viewBox="-60 -60 120 120" role="presentation">
-    <g class="loader-ring">
-      <circle r="54" class="loader-ring__outer"></circle>
-      <circle r="46" class="loader-ring__inner"></circle>
-      {ticks.map((tick) => (
-        <line
-          class:list={['loader-tick', tick.major && 'loader-tick--major']}
-          x1="0"
-          y1={tick.major ? -54 : -51}
-          x2="0"
-          y2="-46"
-          transform={`rotate(${tick.angle})`}
-        />
-      ))}
-    </g>
-    <g class="loader-rose">
-      <path d="M0 -38 L5 -5 L38 0 L5 5 L0 38 L-5 5 L-38 0 L-5 -5 Z" class="loader-rose__star"></path>
-      <path
-        d="M0 -24 L3 -3 L24 0 L3 3 L0 24 L-3 3 L-24 0 L-3 -3 Z"
-        class="loader-rose__inner"
-        transform="rotate(45)"
-      ></path>
-    </g>
-    <g class="loader-needle">
-      <path d="M0 -34 L4 0 L-4 0 Z" class="loader-needle__north"></path>
-      <path d="M0 34 L4 0 L-4 0 Z" class="loader-needle__south"></path>
-      <circle r="3" class="loader-needle__pin"></circle>
-    </g>
-  </svg>
+  <CompassRose class="loader-compass-size" />
   <p class="loader-title font-serif">{title}</p>
   <div class="loader-track">
     <div class="loader-progress" data-page-loader-progress></div>
@@ -81,67 +49,9 @@ const ticks = Array.from({ length: TICK_COUNT }, (_, i) => ({
     visibility: hidden;
   }
 
-  .loader-compass {
+  .page-loader :global(.loader-compass-size) {
     width: clamp(6.5rem, 14vw, 9rem);
-    height: auto;
-    overflow: visible;
     filter: drop-shadow(0 0 18px rgb(233 191 120 / 0.18));
-  }
-
-  .loader-ring {
-    transform-origin: 0 0;
-    animation: loader-spin 28s linear infinite;
-  }
-
-  .loader-ring__outer,
-  .loader-ring__inner {
-    fill: none;
-    stroke: var(--color-brass);
-    stroke-width: 0.8;
-  }
-
-  .loader-ring__inner {
-    stroke: rgb(233 191 120 / 0.35);
-  }
-
-  .loader-tick {
-    stroke: rgb(233 191 120 / 0.45);
-    stroke-width: 0.6;
-  }
-
-  .loader-tick--major {
-    stroke: var(--color-gold);
-    stroke-width: 1.2;
-  }
-
-  .loader-rose__star {
-    fill: rgb(233 191 120 / 0.14);
-    stroke: rgb(233 191 120 / 0.55);
-    stroke-width: 0.6;
-  }
-
-  .loader-rose__inner {
-    fill: rgb(168 128 47 / 0.18);
-    stroke: rgb(168 128 47 / 0.5);
-    stroke-width: 0.5;
-  }
-
-  .loader-needle {
-    transform-origin: 0 0;
-    animation: loader-seek 3.2s ease-in-out infinite;
-  }
-
-  .loader-needle__north {
-    fill: var(--color-route);
-  }
-
-  .loader-needle__south {
-    fill: var(--color-parchment);
-    opacity: 0.85;
-  }
-
-  .loader-needle__pin {
-    fill: var(--color-gold);
   }
 
   .loader-title {
@@ -183,29 +93,6 @@ const ticks = Array.from({ length: TICK_COUNT }, (_, i) => ({
     animation: loader-breathe 2.4s ease-in-out infinite;
   }
 
-  @keyframes loader-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  /* Kim la bàn dò hướng: lắc qua lại rồi dừng ở hướng Bắc. */
-  @keyframes loader-seek {
-    0%,
-    100% {
-      transform: rotate(-14deg);
-    }
-    35% {
-      transform: rotate(22deg);
-    }
-    60% {
-      transform: rotate(-6deg);
-    }
-    80% {
-      transform: rotate(4deg);
-    }
-  }
-
   @keyframes loader-breathe {
     50% {
       opacity: 0.45;
@@ -213,8 +100,6 @@ const ticks = Array.from({ length: TICK_COUNT }, (_, i) => ({
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .loader-ring,
-    .loader-needle,
     .loader-status {
       animation: none;
     }

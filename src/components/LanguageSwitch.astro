@@ -4,21 +4,24 @@ import { otherLocale, UI } from '../i18n/ui';
 
 interface Props {
   locale: Locale;
+  /** Đường dẫn trang tương ứng ở ngôn ngữ kia. Mặc định trang chủ `/${target}/`. */
+  targetPath?: string;
 }
 
-const { locale } = Astro.props;
+const { locale, targetPath } = Astro.props;
 const target = otherLocale(locale);
+const href = targetPath ?? `/${target}/`;
 const ui = UI[locale];
 ---
 
 <a
-  href={`/${target}/`}
+  href={href}
   hreflang={target}
   lang={UI[target].htmlLang}
   class="lang-switch inline-flex min-h-10 min-w-10 items-center justify-center border border-parchment/40 px-2.5 text-xs font-semibold tracking-[0.18em] text-parchment hover:bg-parchment/10"
   aria-label={`${ui.switchLanguage} (${ui.otherLanguageLabel})`}
   data-lang-switch
-  data-lang-base={`/${target}/`}
+  data-lang-base={href}
 >
   {ui.otherLanguageLabel}
 </a>

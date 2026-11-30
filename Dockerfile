@@ -9,6 +9,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+# Key Web3Forms nhúng vào bundle lúc build (key công khai). Đổi key thì phải build lại image.
+ARG PUBLIC_WEB3FORMS_KEY=""
+ENV PUBLIC_WEB3FORMS_KEY=$PUBLIC_WEB3FORMS_KEY
 RUN npm run build
 
 # ---- Runtime: Nginx chỉ phục vụ file tĩnh, chạy bằng user không phải root ----

@@ -1,7 +1,7 @@
 ---
 import type { CvContent } from '../content/types';
 import { SECTION_IDS } from '../content/types';
-import { UI } from '../i18n/ui';
+import { contactPath, UI } from '../i18n/ui';
 import ContactBlock from './ContactBlock.astro';
 import SceneSection from './SceneSection.astro';
 
@@ -22,7 +22,7 @@ const ui = UI[content.locale];
       <a href={profile.contact.cvPath} class="btn-gold" download>
         {ui.downloadCv}
       </a>
-      <a href={`mailto:${profile.contact.email}`} class="btn-outline">
+      <a href={contactPath(content.locale)} class="btn-outline">
         {ui.contact}
       </a>
     </div>
