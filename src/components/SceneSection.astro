@@ -126,7 +126,12 @@ const poster = `/posters/${id}`;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 6rem 0 clamp(3rem, 12vh, 8rem);
+      /*
+       * Trên: chừa thanh trên (4rem) và 1rem khoảng thở. Dưới: luôn cao hơn dải letterbox 9svh của
+       * FilmOverlay, cộng phần dư lớn hơn ngưỡng đổi cảnh 3% của scroll-sync, để lúc phim đổi cảnh
+       * chữ đã nằm trọn trên dải đen ở mọi chiều cao màn hình.
+       */
+      padding: 5rem 0 calc(9svh + max(0.75rem, 3.5svh));
     }
 
     .scene-content--center {
