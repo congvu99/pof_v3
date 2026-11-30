@@ -9,6 +9,10 @@ const NOTCH_PX = 120;
 /** Chuỗi quán tính khoảng 1s, dài hơn hẹn giờ lặng cộng thời gian trượt. */
 const INERTIA_EVENTS = 60;
 const FRAME_MS = 16;
+/** Chiều cao màn hình laptop thấp, nơi khung Kỹ năng không vừa ngay ở điểm đọc đầu. */
+const SHORT_VIEWPORT_H = 770;
+/** Dải letterbox dưới đáy của FilmOverlay (9svh). */
+const LETTERBOX_RATIO = 0.09;
 /** Phần màn hình phía trên mép section ở điểm đọc; khớp ENTER_LINE của ScrollTimeline. */
 const ENTER_LINE = 0.03;
 /** Màn chờ rút chậm nhất sau MAX_WAIT_MS (7s) của PageLoader, cộng phần dư. */
@@ -105,17 +109,30 @@ test.describe('snap theo ý định trên desktop', () => {
     expect(await scrollY(page)).toBeGreaterThan(last + TOLERANCE_PX);
   });
 
-  test('khối Kỹ năng cao hơn màn hình: một nấc dừng ở chân khối chữ trước khi sang Finale', async ({ page }) => {
+  test('khối Kỹ năng cao hơn màn hình: một nấc dừng khi khung chữ nằm trọn trên dải letterbox', async ({ page }) => {
+    // Màn hình thấp như laptop: khung Kỹ năng & học vấn không vừa ngay ở điểm đọc đầu section.
+    await page.setViewportSize({ width: 1865, height: SHORT_VIEWPORT_H });
     await openPage(page);
     const points = await readingPoints(page);
     const skillsIndex = await page.evaluate(() =>
       Array.from(document.querySelectorAll('main [data-scene-hold]')).findIndex((s) => s.id === 'skills'),
     );
     await jumpTo(page, points[skillsIndex]);
+    const panelBox = (): Promise<{ top: number; bottom: number }> =>
+      page.evaluate(() => {
+        const rect = document.querySelector('#skills .skills-panel')!.getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom };
+      });
+    expect((await panelBox()).bottom).toBeGreaterThan(SHORT_VIEWPORT_H * (1 - LETTERBOX_RATIO));
     await page.mouse.wheel(0, NOTCH_PX);
-    const contentBottom = (): Promise<number> =>
-      page.evaluate(() => document.querySelector('#skills .scene-content')!.getBoundingClientRect().bottom);
-    await expect.poll(contentBottom, { timeout: SETTLE_MS * 5 }).toBeLessThanOrEqual(900);
+    await expect
+      .poll(async () => (await panelBox()).bottom, { timeout: SETTLE_MS * 5 })
+      .toBeLessThanOrEqual(SHORT_VIEWPORT_H * (1 - LETTERBOX_RATIO));
+    await page.waitForTimeout(SETTLE_MS / 2);
+    const settled = await panelBox();
+    // Đáy khung nằm ngay trên dải letterbox, đầu khung không bị đẩy khỏi màn hình.
+    expect(settled.bottom).toBeGreaterThan(SHORT_VIEWPORT_H * 0.8);
+    expect(settled.top).toBeGreaterThanOrEqual(0);
     expect(await scrollY(page)).toBeLessThan(points[skillsIndex + 1]);
   });
 
