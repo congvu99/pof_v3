@@ -29,7 +29,7 @@ Người dùng đã chốt các điểm sau:
   - Dùng lại mốc `enter` của `ScrollTimeline`, không tính hai lần.
   - Không thêm thư viện.
   - Không chặn cuộn gốc: không `preventDefault` trên wheel.
-  - Tôn trọng `prefers-reduced-motion`.
+  - Snap cả khi `prefers-reduced-motion: reduce` (chủ dự án đổi quyết định ngày 2026-11-30: máy Windows tắt hiệu ứng sẵn làm snap không chạy).
   - Hoạt động cả khi không có WebGL (stage không mount).
   - Bàn phím, link neo và Ctrl+F giữ nguyên hành vi.
 - **Non-goals:**
@@ -42,7 +42,7 @@ Người dùng đã chốt các điểm sau:
   3. Cuộn lên thì snap về điểm đọc trước đó.
   4. Cuộn rất nhẹ (dưới ngưỡng) thì trả về điểm đọc gần nhất.
   5. Khi ở điểm đọc cuối (Finale) mà cuộn xuống thì cuộn tự do, không bị kéo ngược.
-  6. Bật reduced-motion hoặc viewport <768px thì không snap.
+  6. Viewport <768px thì không snap; reduced-motion vẫn snap trên desktop.
   7. `npm run lint`, `npm run check`, `npm test` và các spec Playwright mới đều pass.
 
 ## Trade-offs

@@ -17,8 +17,8 @@ const INTENT_THRESHOLD_PX = 40;
 const POINT_TOLERANCE_PX = 2;
 /** Chiều cao một dòng khi wheel báo theo dòng (Firefox). */
 const LINE_HEIGHT_PX = 16;
-/** Chỉ snap trên desktop và khi người xem không tắt chuyển động. */
-const SNAP_MEDIA = '(min-width: 768px) and (prefers-reduced-motion: no-preference)';
+/** Chỉ snap trên desktop. Không xét prefers-reduced-motion: nhiều máy Windows tắt hiệu ứng sẵn, người xem không chủ động chọn. */
+const SNAP_MEDIA = '(min-width: 768px)';
 
 export const easeInOutCubic = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
