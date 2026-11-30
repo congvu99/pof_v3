@@ -26,7 +26,9 @@
       const content = section.querySelector<HTMLElement>(CONTENT_SELECTOR);
       // Khối dính cao đúng một màn hình đã vừa khung ở điểm đọc; chỉ khối chảy theo trang mới tràn.
       if (!content || getComputedStyle(content).position === 'sticky') return;
-      const bottom = content.getBoundingClientRect().bottom + window.scrollY;
+      // Đo phần chữ thật, không đo cả khối: khối cao theo section và chữ nằm giữa, đáy khối thừa khoảng trống.
+      const bottom =
+        Math.max(...Array.from(content.children, (child) => child.getBoundingClientRect().bottom)) + window.scrollY;
       const stop = Math.min(maxScroll, bottom - vh * (1 - BOTTOM_SAFE_RATIO));
       if (stop > (enters[i] ?? 0)) stops.push(stop);
     });
