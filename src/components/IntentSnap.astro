@@ -1,0 +1,23 @@
+---
+/*
+ * Snap cuộn theo ý định tới điểm đọc từng chặng trên desktop. Chỉ có script; độc lập với cảnh 3D nên
+ * vẫn chạy khi không có WebGL.
+ */
+---
+
+<script>
+  import { IntentSnap } from '../cinematic/intent-snap';
+  import { ScrollTimeline } from '../cinematic/scroll-sync';
+  import { onPageReady } from '../scripts/page-ready';
+
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('main [data-scene-hold]'));
+  if (sections.length > 0) {
+    onPageReady(() => {
+      const timeline = new ScrollTimeline(sections);
+      new IntentSnap(
+        () => timeline.readingPoints(),
+        () => timeline.measure(),
+      );
+    });
+  }
+</script>

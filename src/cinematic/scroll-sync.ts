@@ -53,6 +53,11 @@ export class ScrollTimeline {
     this.anchors = anchors;
   }
 
+  /** Điểm đọc của từng section theo thứ tự trang: vị trí cuộn mà chữ của section vừa hiện đủ. */
+  readingPoints(): number[] {
+    return this.anchors.map((anchor) => anchor.enter);
+  }
+
   /** Mốc phim của section đang chiếu tại vị trí cuộn scrollY; trả null khi trang không có section nào. */
   holdAt(scrollY: number): number | null {
     if (this.anchors.length === 0) return null;

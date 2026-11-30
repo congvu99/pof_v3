@@ -69,3 +69,14 @@ describe('ScrollTimeline', () => {
     expect(new ScrollTimeline([]).holdAt(0)).toBeNull();
   });
 });
+
+describe('ScrollTimeline.readingPoints', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('trả mốc vào của từng section theo thứ tự, kéo về maxScroll khi section quá thấp', () => {
+    stubPage(4000);
+    const timeline = new ScrollTimeline([fakeSection(0, 4.6), fakeSection(1500, 19), fakeSection(3990, 85)]);
+    // 1500 - 30 = 1470; 3990 - 30 vượt maxScroll 3000
+    expect(timeline.readingPoints()).toEqual([0, 1470, 3000]);
+  });
+});
