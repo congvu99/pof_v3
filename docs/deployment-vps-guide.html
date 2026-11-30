@@ -165,7 +165,18 @@ free -h</code></pre></div>
   <li><b>git clone</b> in <code>Cloning into 'pof'...</code>. Repo nhỏ, vài giây.</li>
   <li><b>ls</b> in đủ <code>Dockerfile compose.yml</code> + <code>deploy.sh nginx.conf pof.caddy security-headers.conf</code>.</li>
   <li><b>free -h</b>: cột <code>available</code> nên còn ≥ 1 GB. Bước build (<code>npm ci</code> + <code>astro build</code>) cần khoảng chừng đó; ít hơn thì xem <a href="#c7">chương 7</a> (build bị kill).</li>
-  <li>Không cần file <code>.env</code>: site tĩnh không có bí mật.</li>
+  <li>Không có bí mật nào cần giữ. Chỉ cần một file <code>.env</code> chứa key công khai của Web3Forms cho trang liên hệ (khối lệnh bên dưới).</li>
+</ul>
+
+<h3>Key gửi thư của trang liên hệ</h3>
+<div class="cmd"><span class="where">Server</span><pre><code>cd /srv/apps/pof
+printf 'PUBLIC_WEB3FORMS_KEY=%s\n' '<span class="v">access-key</span>' &gt; .env
+chmod 600 .env</code></pre></div>
+<ul class="explain">
+  <li>Lấy key ở <code>web3forms.com</code> (nhập email nhận thư). <code>docker compose</code> tự đọc file <code>.env</code> cạnh <code>compose.yml</code> và truyền key vào build arg; key được nhúng vào bundle lúc build.</li>
+  <li>File không vào git (<code>.gitignore</code>) và không vào image (<code>.dockerignore</code>), chỉ đi qua build arg.</li>
+  <li>Đổi key thì phải build lại image: <code>FORCE=1 bash deploy/deploy.sh</code>.</li>
+  <li>Bỏ qua bước này thì site vẫn chạy; trang liên hệ báo lỗi khi gửi và chỉ còn đường email trực tiếp.</li>
 </ul>
 
 <h3>Làm lại từ đầu (clone lỗi / lỡ chạy bằng root)</h3>
