@@ -20,6 +20,8 @@ export interface UiStrings {
   experienceNav: string;
   skillsNav: string;
   backToTop: string;
+  /** Dòng trạng thái trên màn chờ lúc trang và cảnh 3D đang tải. */
+  loading: string;
 }
 
 /** Chuỗi giao diện (nút, nhãn điều hướng, nhãn trợ năng) theo ngôn ngữ. */
@@ -44,6 +46,7 @@ export const UI: Record<Locale, UiStrings> = {
     experienceNav: 'Kinh nghiệm',
     skillsNav: 'Kỹ năng',
     backToTop: 'Về đầu trang',
+    loading: 'Đang dong buồm',
   },
   en: {
     htmlLang: 'en',
@@ -65,6 +68,7 @@ export const UI: Record<Locale, UiStrings> = {
     experienceNav: 'Experience',
     skillsNav: 'Skills',
     backToTop: 'Back to top',
+    loading: 'Setting sail',
   },
 };
 

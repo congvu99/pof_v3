@@ -3,12 +3,15 @@ import ChapterSection from '../../components/ChapterSection.astro';
 import CinematicStage from '../../components/CinematicStage';
 import ExperienceSection from '../../components/ExperienceSection.astro';
 import FilmOverlay from '../../components/FilmOverlay.astro';
+import PageLoader from '../../components/PageLoader.astro';
+import ScrollReveal from '../../components/ScrollReveal.astro';
 import Finale from '../../components/Finale.astro';
 import SkillsSection from '../../components/SkillsSection.astro';
 import TitleCard from '../../components/TitleCard.astro';
 import TopBar from '../../components/TopBar.astro';
 import { getContent, LOCALES, type Locale } from '../../content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { UI } from '../../i18n/ui';
 
 export function getStaticPaths() {
   return LOCALES.map((lang) => ({ params: { lang } }));
@@ -16,6 +19,7 @@ export function getStaticPaths() {
 
 const locale = Astro.params.lang as Locale;
 const content = getContent(locale);
+const ui = UI[locale];
 const mapLabels = content.chapters.map((chapter) => chapter.mapLabel);
 ---
 
@@ -26,6 +30,7 @@ const mapLabels = content.chapters.map((chapter) => chapter.mapLabel);
   ogImage="/posters/top.webp"
   preloadImage="/posters/top.avif"
 >
+  <PageLoader title={content.hero.heading} status={ui.loading} />
   <TopBar content={content} />
   {/* Màn hẹp chỉ dùng poster tĩnh: không tải React, three.js. */}
   <CinematicStage client:media="(min-width: 768px)" labels={mapLabels} />
@@ -39,4 +44,5 @@ const mapLabels = content.chapters.map((chapter) => chapter.mapLabel);
     <SkillsSection content={content} />
     <Finale content={content} />
   </main>
+  <ScrollReveal />
 </BaseLayout>
