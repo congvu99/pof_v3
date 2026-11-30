@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { easeInOutCubic, pickTarget } from '../../src/cinematic/intent-snap';
+
+const POINTS = [0, 1000, 2500, 4000];
+const THRESHOLD = 40;
+
+describe('pickTarget', () => {
+  it('cuộn xuống đi tới điểm đọc kế tiếp', () => {
+    expect(pickTarget(POINTS, 1000, 1120, THRESHOLD)).toBe(2500);
+    expect(pickTarget(POINTS, 1700, 1820, THRESHOLD)).toBe(2500);
+  });
+
+  it('cuộn lên về điểm đọc trước đó', () => {
+    expect(pickTarget(POINTS, 2500, 2380, THRESHOLD)).toBe(1000);
+    expect(pickTarget(POINTS, 1700, 1580, THRESHOLD)).toBe(1000);
+  });
+
+  it('cuộn dưới ngưỡng thì về điểm đọc gần nhất', () => {
+    expect(pickTarget(POINTS, 1000, 1020, THRESHOLD)).toBe(1000);
+    expect(pickTarget(POINTS, 2400, 2420, THRESHOLD)).toBe(2500);
+  });
+
+  it('cuộn lớn vượt 2 điểm vẫn chỉ đi 1 chặng', () => {
+    expect(pickTarget(POINTS, 0, 3000, THRESHOLD)).toBe(1000);
+    expect(pickTarget(POINTS, 4000, 500, THRESHOLD)).toBe(2500);
+  });
+
+  it('ở hoặc qua điểm đọc cuối mà cuộn xuống thì cuộn tự do', () => {
+    expect(pickTarget(POINTS, 4000, 4120, THRESHOLD)).toBeNull();
+    expect(pickTarget(POINTS, 4600, 4610, THRESHOLD)).toBeNull();
+    // cuộn lên từ vùng tự do thì về lại điểm đọc cuối
+    expect(pickTarget(POINTS, 4600, 4480, THRESHOLD)).toBe(4000);
+  });
+
+  it('ở trên điểm đầu: cuộn xuống tới điểm đầu, cuộn lên không trượt', () => {
+    const points = [300, 1000];
+    expect(pickTarget(points, 0, 120, THRESHOLD)).toBe(300);
+    expect(pickTarget(points, 100, -20, THRESHOLD)).toBeNull();
+  });
+
+  it('không có điểm đọc hoặc không cuộn thì trả null', () => {
+    expect(pickTarget([], 0, 120, THRESHOLD)).toBeNull();
+    expect(pickTarget(POINTS, 1000, 1000, THRESHOLD)).toBeNull();
+  });
+});
+
+describe('easeInOutCubic', () => {
+  it('đi từ 0 tới 1, đối xứng quanh giữa', () => {
+    expect(easeInOutCubic(0)).toBe(0);
+    expect(easeInOutCubic(0.5)).toBe(0.5);
+    expect(easeInOutCubic(1)).toBe(1);
+    expect(easeInOutCubic(0.25) + easeInOutCubic(0.75)).toBeCloseTo(1);
+  });
+});

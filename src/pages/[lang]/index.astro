@@ -4,6 +4,7 @@ import CinematicStage from '../../components/CinematicStage';
 import ExperienceSection from '../../components/ExperienceSection.astro';
 import FilmOverlay from '../../components/FilmOverlay.astro';
 import PageLoader from '../../components/PageLoader.astro';
+import IntentSnap from '../../components/IntentSnap.astro';
 import ScrollReveal from '../../components/ScrollReveal.astro';
 import Finale from '../../components/Finale.astro';
 import SkillsSection from '../../components/SkillsSection.astro';
@@ -45,4 +46,5 @@ const mapLabels = content.chapters.map((chapter) => chapter.mapLabel);
     <Finale content={content} />
   </main>
   <ScrollReveal />
+  <IntentSnap />
 </BaseLayout>
