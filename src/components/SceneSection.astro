@@ -27,22 +27,25 @@ const poster = `/posters/${id}`;
   data-scene-to={range.to}
   data-scene-hold={range.hold}
 >
-  <div class="scene-bg pointer-events-none sticky top-0 h-svh overflow-hidden">
-    <picture>
-      <source srcset={`${poster}.avif`} type="image/avif" />
-      <img
-        class="scene-poster absolute inset-0 h-full w-full object-cover"
-        style={`--poster-focus: ${posterFocus}`}
-        src={`${poster}.webp`}
-        alt={posterAlt}
-        width="1600"
-        height="900"
-        loading={eager ? 'eager' : 'lazy'}
-        fetchpriority={eager ? 'high' : 'auto'}
-        decoding={eager ? 'sync' : 'async'}
-      />
-    </picture>
-    <div class:list={['scene-scrim absolute inset-0', centered && 'scene-scrim--center']}></div>
+  {/* Ray phủ đúng chiều cao section để lớp nền dính nhả ra khi section hết, không đè lên section sau. */}
+  <div class="pointer-events-none absolute inset-0">
+    <div class="scene-bg sticky top-0 h-svh overflow-hidden">
+      <picture>
+        <source srcset={`${poster}.avif`} type="image/avif" />
+        <img
+          class="scene-poster absolute inset-0 h-full w-full object-cover"
+          style={`--poster-focus: ${posterFocus}`}
+          src={`${poster}.webp`}
+          alt={posterAlt}
+          width="1600"
+          height="900"
+          loading={eager ? 'eager' : 'lazy'}
+          fetchpriority={eager ? 'high' : 'auto'}
+          decoding={eager ? 'sync' : 'async'}
+        />
+      </picture>
+      <div class:list={['scene-scrim absolute inset-0', centered && 'scene-scrim--center']}></div>
+    </div>
   </div>
   <div class="scene-body relative">
     <div class:list={['scene-content', centered && 'scene-content--center']}>
@@ -52,10 +55,6 @@ const poster = `/posters/${id}`;
 </section>
 
 <style>
-  .scene-bg {
-    margin-bottom: -100svh;
-  }
-
   .scene-poster {
     object-position: var(--poster-focus);
     transition: opacity 0.8s ease;
@@ -89,8 +88,19 @@ const poster = `/posters/${id}`;
       object-position: 50% 50%;
     }
 
+    /*
+     * Gradient chỉ đổi theo trục ngang: lúc hai section nối nhau trên màn hình, lớp phủ của section
+     * trước và section sau trùng từng điểm ảnh nên không lộ vệt cắt ngang. Gradient xiên làm màu phụ
+     * thuộc vị trí dọc trong khung section, tạo vệt tối sáng chạy theo thanh cuộn.
+     */
     .scene-scrim {
-      background: linear-gradient(72deg, rgb(0 0 0 / 0.84) 0%, rgb(0 0 0 / 0.6) 34%, rgb(0 0 0 / 0.08) 64%);
+      background: linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.86) 0%,
+        rgb(0 0 0 / 0.72) 42%,
+        rgb(0 0 0 / 0.4) 58%,
+        rgb(0 0 0 / 0.06) 78%
+      );
     }
 
     .scene-scrim--center {
