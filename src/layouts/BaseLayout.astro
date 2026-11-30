@@ -16,7 +16,7 @@ import '@fontsource/cormorant-garamond/vietnamese-600-italic.css';
 import '../styles/global.css';
 import serifHeadingFont from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2?url';
 import sansBodyFont from '@fontsource/be-vietnam-pro/files/be-vietnam-pro-latin-400-normal.woff2?url';
-import { LOCALES, type Locale } from '../content/types';
+import { DEFAULT_LOCALE, LOCALES, type Locale } from '../content/types';
 import { UI } from '../i18n/ui';
 
 interface Props {
@@ -27,14 +27,17 @@ interface Props {
   ogImage: string;
   /** Ảnh LCP cần tải sớm. */
   preloadImage?: string;
+  /** Đường dẫn của trang này ở từng ngôn ngữ, dùng cho canonical và hreflang. Mặc định trang chủ `/${locale}/`. */
+  paths?: Record<Locale, string>;
 }
 
-const { locale, title, description, ogImage, preloadImage } = Astro.props;
+const { locale, title, description, ogImage, preloadImage, paths } = Astro.props;
+const pathOf = (l: Locale): string => paths?.[l] ?? `/${l}/`;
 // Chỉ tải sớm hai font chính; tải thêm làm LCP chậm hơn trên mạng di động (đã đo bằng Lighthouse).
 const preloadFonts = [serifHeadingFont, sansBodyFont];
 const ui = UI[locale];
 const site = Astro.site ?? new URL(Astro.url.origin);
-const canonical = new URL(`/${locale}/`, site).href;
+const canonical = new URL(pathOf(locale), site).href;
 const ogImageUrl = new URL(ogImage, site).href;
 ---
 
@@ -48,9 +51,9 @@ const ogImageUrl = new URL(ogImage, site).href;
     <meta name="theme-color" content="#030405" />
     <link rel="canonical" href={canonical} />
     {LOCALES.map((l) => (
-      <link rel="alternate" hreflang={l} href={new URL(`/${l}/`, site).href} />
+      <link rel="alternate" hreflang={l} href={new URL(pathOf(l), site).href} />
     ))}
-    <link rel="alternate" hreflang="x-default" href={new URL('/vi/', site).href} />
+    <link rel="alternate" hreflang="x-default" href={new URL(pathOf(DEFAULT_LOCALE), site).href} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
@@ -68,6 +71,19 @@ const ogImageUrl = new URL(ogImage, site).href;
     {preloadImage && <link rel="preload" href={preloadImage} as="image" type="image/avif" fetchpriority="high" />}
     <script is:inline>
       document.documentElement.classList.replace('no-js', 'js');
+      // Tải lại trang luôn về đầu để xem lại màn chờ và đoạn mở đầu. Chỉ áp cho reload: mở link có
+      // #chặng (chia sẻ link, đổi ngôn ngữ) vẫn nhảy tới chặng đó.
+      (function () {
+        const navigation = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        if (!navigation || navigation.type !== 'reload') return;
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+        const toTop = function () {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        };
+        toTop();
+        document.addEventListener('DOMContentLoaded', toTop, { once: true });
+      })();
     </script>
   </head>
   <body>

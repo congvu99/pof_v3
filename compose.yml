@@ -3,7 +3,11 @@
 name: pof
 services:
   web:
-    build: .
+    build:
+      context: .
+      args:
+        # Đọc từ file .env cạnh compose.yml trên VPS; bỏ trống thì trang liên hệ chỉ còn đường mailto.
+        PUBLIC_WEB3FORMS_KEY: ${PUBLIC_WEB3FORMS_KEY:-}
     image: pof:${IMAGE_TAG:-latest}
     restart: unless-stopped
     # Site tĩnh không ghi gì ngoài pid và thư mục tạm của nginx, đều nằm trong /tmp (deploy/nginx.conf).

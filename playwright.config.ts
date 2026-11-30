@@ -33,5 +33,7 @@ export default defineConfig({
     url: `${BASE_URL}/vi/`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // Key giả: mọi test trang liên hệ chặn request tới Web3Forms bằng page.route, không gửi thư thật.
+    env: { PUBLIC_WEB3FORMS_KEY: 'e2e-test-key' },
   },
 });
