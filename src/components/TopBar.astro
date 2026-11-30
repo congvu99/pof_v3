@@ -2,6 +2,7 @@
 import type { CvContent } from '../content/types';
 import { SECTION_IDS } from '../content/types';
 import { contactPath, UI } from '../i18n/ui';
+import WaxSeal from './contact/WaxSeal.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
 
 interface Props {
@@ -62,7 +63,9 @@ const chapterLinks = content.chapters.map((chapter, i) => ({
       {ui.contact}
       {/* Chỉ trang trí: phong bì mini ló ra khi hover, dấu sáp "gõ cửa" định kỳ. Tên nút vẫn là chữ ở trên. */}
       <span class="contact-cta__envelope" aria-hidden="true"></span>
-      <span class="contact-cta__seal" aria-hidden="true"></span>
+      <span class="contact-cta__seal" aria-hidden="true">
+        <WaxSeal />
+      </span>
     </a>
     <a href={content.profile.contact.cvPath} class="btn-gold !px-3 sm:!px-4" download>
       {ui.downloadCv}
@@ -108,18 +111,22 @@ const chapterLinks = content.chapters.map((chapter, i) => ({
     position: relative;
   }
 
+  /* Dấu ấn sáp đỏ thu nhỏ, dùng lại đúng con dấu ép lên phong bì ở trang liên hệ. */
   .contact-cta__seal {
     position: absolute;
-    top: -5px;
-    right: -5px;
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #c2523d, var(--color-route) 60%, #5e1a10);
-    box-shadow:
-      0 0 0 1.5px rgb(3 4 5 / 0.85),
-      0 1px 3px rgb(0 0 0 / 0.6);
+    top: -10px;
+    right: -11px;
+    width: 22px;
+    height: 22px;
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.7));
+    transform: rotate(-12deg);
     transition: transform 0.35s cubic-bezier(0.2, 0.75, 0.2, 1);
+  }
+
+  .contact-cta__seal :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   :global(html.page-ready) .contact-cta__seal {
@@ -156,7 +163,7 @@ const chapterLinks = content.chapters.map((chapter, i) => ({
 
   .contact-cta:is(:hover, :focus-visible) .contact-cta__seal {
     animation: none;
-    transform: scale(1.25);
+    transform: rotate(-12deg) scale(1.25);
   }
 
   /* Hai cú gõ nhanh ở đầu chu kỳ, phần còn lại đứng yên: đủ để mắt bắt được mà không gây phiền. */
@@ -164,24 +171,23 @@ const chapterLinks = content.chapters.map((chapter, i) => ({
     0%,
     12%,
     100% {
-      transform: none;
+      transform: rotate(-12deg);
+      filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.7));
     }
     2% {
-      transform: translateY(-4px) scale(1.15);
+      transform: rotate(-4deg) translateY(-4px) scale(1.15);
     }
     4% {
-      transform: none;
+      transform: rotate(-12deg);
     }
     6% {
-      transform: translateY(-3px) scale(1.1);
+      transform: rotate(-6deg) translateY(-3px) scale(1.1);
     }
     8% {
-      transform: none;
+      transform: rotate(-12deg);
     }
     9% {
-      box-shadow:
-        0 0 0 1.5px rgb(3 4 5 / 0.85),
-        0 0 0 6px rgb(143 42 27 / 0.25);
+      filter: drop-shadow(0 0 5px rgb(143 42 27 / 0.75));
     }
   }
 </style>
