@@ -15,7 +15,7 @@ const headingId = `${chapter.id}-title`;
 ---
 
 <SceneSection id={chapter.id} posterAlt={chapter.posterAlt}>
-  <article class="text-shadow-film" aria-labelledby={headingId}>
+  <article class="text-shadow-film" aria-labelledby={headingId} data-reveal>
     <p class="kicker">{chapter.kicker}</p>
     <h2 id={headingId} class="chapter-title font-serif font-semibold text-balance">
       {chapter.title}

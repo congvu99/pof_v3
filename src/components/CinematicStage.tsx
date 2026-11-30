@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { CinematicEngine, FrameInfo } from '../cinematic/engine';
-import { FRAME_EVENT } from '../cinematic/frame-event';
+import { CINEMATIC_UNAVAILABLE_EVENT, FRAME_EVENT } from '../cinematic/frame-event';
 import { T_HERO } from '../cinematic/timeline';
 
 interface Props {
@@ -22,6 +22,11 @@ function supportsWebGL2(): boolean {
   } catch {
     return false;
   }
+}
+
+/** Báo màn chờ rút ngay, không đợi khung hình đầu của cảnh 3D sẽ không bao giờ tới. */
+function reportUnavailable(): void {
+  window.dispatchEvent(new Event(CINEMATIC_UNAVAILABLE_EVENT));
 }
 
 /** Chờ trang tải xong để mã three.js không tranh băng thông với nội dung chính. */
@@ -116,7 +121,10 @@ export default function CinematicStage({ labels }: Props) {
     const canvas = canvasRef.current;
     // Cố ý không xét prefers-reduced-motion: Windows Server, máy remote hay máy công ty thường tắt
     // "Show animations" mặc định, khiến nhà tuyển dụng chỉ thấy ảnh tĩnh. Chủ site đã chọn luôn chạy phim.
-    if (!canvas || !supportsWebGL2()) return undefined;
+    if (!canvas || !supportsWebGL2()) {
+      reportUnavailable();
+      return undefined;
+    }
     let cancelled = false;
     let cleanup: (() => void) | null = null;
     afterLoad()
@@ -128,6 +136,7 @@ export default function CinematicStage({ labels }: Props) {
       .catch((error: unknown) => {
         // lỗi engine không được làm hỏng trang: giữ poster tĩnh
         console.error('Không khởi tạo được cảnh 3D', error);
+        reportUnavailable();
       });
     return () => {
       cancelled = true;
