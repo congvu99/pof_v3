@@ -6,16 +6,42 @@
 ---
 
 <script>
-  import { IntentSnap } from '../cinematic/intent-snap';
+  import { IntentSnap, mergeStops } from '../cinematic/intent-snap';
   import { ScrollTimeline } from '../cinematic/scroll-sync';
   import { onPageReady } from '../scripts/page-ready';
+
+  const CONTENT_SELECTOR = '.scene-content';
+  /** Phần đáy màn hình bị dải letterbox (9svh) che, cộng chút khoảng thở; chữ phải nằm trên mức này. */
+  const BOTTOM_SAFE_RATIO = 0.12;
+
+  /**
+   * Điểm dừng phụ: chân khối chữ không dính (cao hơn màn hình) để đọc hết trước khi sang chặng sau,
+   * và đáy trang để một nấc từ chặng cuối tới được footer.
+   */
+  function restStops(sections: HTMLElement[], enters: number[]): number[] {
+    const vh = window.innerHeight;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+    const stops = [maxScroll];
+    sections.forEach((section, i) => {
+      const content = section.querySelector<HTMLElement>(CONTENT_SELECTOR);
+      // Khối dính cao đúng một màn hình đã vừa khung ở điểm đọc; chỉ khối chảy theo trang mới tràn.
+      if (!content || getComputedStyle(content).position === 'sticky') return;
+      const bottom = content.getBoundingClientRect().bottom + window.scrollY;
+      const stop = Math.min(maxScroll, bottom - vh * (1 - BOTTOM_SAFE_RATIO));
+      if (stop > (enters[i] ?? 0)) stops.push(stop);
+    });
+    return stops;
+  }
 
   const sections = Array.from(document.querySelectorAll<HTMLElement>('main [data-scene-hold]'));
   if (sections.length > 0) {
     onPageReady(() => {
       const timeline = new ScrollTimeline(sections);
       new IntentSnap(
-        () => timeline.readingPoints(),
+        () => {
+          const enters = timeline.readingPoints();
+          return mergeStops([...enters, ...restStops(sections, enters)]);
+        },
         () => timeline.measure(),
       );
     });

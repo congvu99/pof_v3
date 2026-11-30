@@ -105,6 +105,29 @@ test.describe('snap theo ý định trên desktop', () => {
     expect(await scrollY(page)).toBeGreaterThan(last + TOLERANCE_PX);
   });
 
+  test('khối Kỹ năng cao hơn màn hình: một nấc dừng ở chân khối chữ trước khi sang Finale', async ({ page }) => {
+    await openPage(page);
+    const points = await readingPoints(page);
+    const skillsIndex = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('main [data-scene-hold]')).findIndex((s) => s.id === 'skills'),
+    );
+    await jumpTo(page, points[skillsIndex]);
+    await page.mouse.wheel(0, NOTCH_PX);
+    const contentBottom = (): Promise<number> =>
+      page.evaluate(() => document.querySelector('#skills .scene-content')!.getBoundingClientRect().bottom);
+    await expect.poll(contentBottom, { timeout: SETTLE_MS * 5 }).toBeLessThanOrEqual(900);
+    expect(await scrollY(page)).toBeLessThan(points[skillsIndex + 1]);
+  });
+
+  test('từ điểm đọc cuối, một nấc xuống tới đáy trang', async ({ page }) => {
+    await openPage(page);
+    const points = await readingPoints(page);
+    await jumpTo(page, points[points.length - 1]);
+    await page.mouse.wheel(0, NOTCH_PX);
+    const bottom = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    await expectSettledAt(page, bottom);
+  });
+
   // Chủ dự án chọn snap cả khi hệ điều hành tắt hiệu ứng: nhiều máy Windows tắt sẵn mà người xem không biết.
   test('bật reduced-motion vẫn snap trên desktop', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -156,3 +156,9 @@ export class IntentSnap {
     this.state = 'idle';
   };
 }
+
+/** Gộp và sắp tăng dần các điểm dừng, bỏ điểm trùng nhau trong phạm vi làm tròn. */
+export function mergeStops(stops: number[]): number[] {
+  const sorted = [...stops].sort((a, b) => a - b);
+  return sorted.filter((stop, i) => i === 0 || stop - sorted[i - 1] > POINT_TOLERANCE_PX);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { easeInOutCubic, pickTarget } from '../../src/cinematic/intent-snap';
+import { easeInOutCubic, mergeStops, pickTarget } from '../../src/cinematic/intent-snap';
 
 const POINTS = [0, 1000, 2500, 4000];
 const THRESHOLD = 40;
@@ -50,5 +50,11 @@ describe('easeInOutCubic', () => {
     expect(easeInOutCubic(0.5)).toBe(0.5);
     expect(easeInOutCubic(1)).toBe(1);
     expect(easeInOutCubic(0.25) + easeInOutCubic(0.75)).toBeCloseTo(1);
+  });
+});
+
+describe('mergeStops', () => {
+  it('sắp tăng dần và bỏ điểm trùng trong phạm vi làm tròn', () => {
+    expect(mergeStops([2500, 0, 1000, 1001, 4000, 2500])).toEqual([0, 1000, 2500, 4000]);
   });
 });
