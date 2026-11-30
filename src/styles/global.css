@@ -22,8 +22,10 @@
     background: var(--color-night);
     color: var(--color-parchment);
     scroll-behavior: smooth;
-    /* Chừa chỗ cho thanh trên cùng khi nhảy tới #chặng. */
-    scroll-padding-top: 4.5rem;
+    /*
+     * Không đặt scroll-padding-top: mọi đích neo là section toàn màn hình đã chừa chỗ cho thanh trên
+     * bằng padding riêng. Lệch neo xuống làm khối chữ dính (sticky) bị đẩy xuống dưới dải đen letterbox.
+     */
   }
 
   @media (prefers-reduced-motion: reduce) {
