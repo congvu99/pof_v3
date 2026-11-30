@@ -71,11 +71,11 @@ const ogImageUrl = new URL(ogImage, site).href;
       // Tải lại trang luôn về đầu để xem lại màn chờ và đoạn mở đầu. Chỉ áp cho reload: mở link có
       // #chặng (chia sẻ link, đổi ngôn ngữ) vẫn nhảy tới chặng đó.
       (function () {
-        var navigation = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        const navigation = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
         if (!navigation || navigation.type !== 'reload') return;
         if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
         if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
-        var toTop = function () {
+        const toTop = function () {
           window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
         };
         toTop();
