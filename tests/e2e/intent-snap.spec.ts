@@ -10,7 +10,9 @@ const NOTCH_PX = 120;
 const INERTIA_EVENTS = 60;
 const FRAME_MS = 16;
 /** Chiều cao màn hình laptop thấp, nơi khung Kỹ năng không vừa ngay ở điểm đọc đầu. */
-const SHORT_VIEWPORT_H = 770;
+const SHORT_VIEWPORT_H = 720;
+/** Thanh trên cố định (4rem); đầu khung chữ phải nằm dưới mức này. */
+const TOP_BAR_PX = 64;
 /** Dải letterbox dưới đáy của FilmOverlay (9svh). */
 const LETTERBOX_RATIO = 0.09;
 /** Chiều cao màn hình cho điểm đọc lẻ pixel (ngưỡng 3% không chia hết). */
@@ -38,6 +40,18 @@ function readingPoints(page: Page): Promise<number[]> {
 }
 
 const scrollY = (page: Page): Promise<number> => page.evaluate(() => window.scrollY);
+
+const skillsIndexOf = (page: Page): Promise<number> =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll('main [data-scene-hold]')).findIndex((s) => s.id === 'skills'),
+  );
+
+/** Mép trên, mép dưới khung Kỹ năng & học vấn theo toạ độ màn hình. */
+const skillsPanelBox = (page: Page): Promise<{ top: number; bottom: number }> =>
+  page.evaluate(() => {
+    const rect = document.querySelector('#skills .skills-panel')!.getBoundingClientRect();
+    return { top: rect.top, bottom: rect.bottom };
+  });
 
 async function openPage(page: Page): Promise<void> {
   await page.goto('/vi/', { waitUntil: 'load' });
@@ -129,20 +143,32 @@ test.describe('snap theo ý định trên desktop', () => {
     expect(await scrollY(page)).toBeGreaterThan(last + TOLERANCE_PX);
   });
 
+  test('khối Kỹ năng vừa khung ngay ở điểm đọc, một nấc xuống đi thẳng tới màn kết', async ({ page }) => {
+    await openPage(page);
+    const points = await readingPoints(page);
+    const skillsIndex = await skillsIndexOf(page);
+    await jumpTo(page, points[skillsIndex - 1]);
+    await page.mouse.wheel(0, NOTCH_PX);
+    await expectSettledOnReadingPoint(page, points[skillsIndex]);
+    const box = await skillsPanelBox(page);
+    expect(box.top).toBeGreaterThanOrEqual(TOP_BAR_PX);
+    expect(box.bottom).toBeLessThanOrEqual(page.viewportSize()!.height * (1 - LETTERBOX_RATIO));
+    // Không còn điểm dừng phụ ở chân khung: nấc kế tiếp sang thẳng màn kết.
+    await page.mouse.wheel(0, NOTCH_PX);
+    await expectSettledOnReadingPoint(page, points[skillsIndex + 1]);
+  });
+
   test('khối Kỹ năng cao hơn màn hình: một nấc dừng khi khung chữ nằm trọn trên dải letterbox', async ({ page }) => {
     // Màn hình thấp như laptop: khung Kỹ năng & học vấn không vừa ngay ở điểm đọc đầu section.
     await page.setViewportSize({ width: 1865, height: SHORT_VIEWPORT_H });
     await openPage(page);
     const points = await readingPoints(page);
-    const skillsIndex = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('main [data-scene-hold]')).findIndex((s) => s.id === 'skills'),
-    );
-    await jumpTo(page, points[skillsIndex]);
-    const panelBox = (): Promise<{ top: number; bottom: number }> =>
-      page.evaluate(() => {
-        const rect = document.querySelector('#skills .skills-panel')!.getBoundingClientRect();
-        return { top: rect.top, bottom: rect.bottom };
-      });
+    const skillsIndex = await skillsIndexOf(page);
+    // Tới điểm đọc bằng một lần trượt như người xem thật; điểm dừng chân khung gần hơn một nấc chuột.
+    await jumpTo(page, points[skillsIndex - 1]);
+    await page.mouse.wheel(0, NOTCH_PX);
+    await expectSettledOnReadingPoint(page, points[skillsIndex]);
+    const panelBox = (): Promise<{ top: number; bottom: number }> => skillsPanelBox(page);
     expect((await panelBox()).bottom).toBeGreaterThan(SHORT_VIEWPORT_H * (1 - LETTERBOX_RATIO));
     await page.mouse.wheel(0, NOTCH_PX);
     await expect

@@ -42,12 +42,35 @@ export function pickTarget(points: number[], startY: number, endY: number, thres
   return above.length > 0 ? above[above.length - 1] : null;
 }
 
+/**
+ * Vị trí cuộn cho một khung hình trượt. Wheel cùng hướng trong lúc trượt bị bỏ qua về ý định nhưng trình
+ * duyệt vẫn cuộn gốc, đẩy trang đi trước đường trượt; kéo về `eased` làm trang giật lùi. Giữ chỗ xa hơn
+ * theo hướng trượt, không vượt đích.
+ */
+export function aheadOnPath(eased: number, current: number, target: number, direction: number): number {
+  if (direction > 0) return Math.min(target, Math.max(eased, current));
+  if (direction < 0) return Math.max(target, Math.min(eased, current));
+  return eased;
+}
+
+/**
+ * Vị trí bắt đầu một cử chỉ wheel. Listener passive chạy sau khi compositor đã cuộn gốc, nên khi trình duyệt
+ * tắt cuộn mượt thì scrollY lúc nhận wheel đầu đã vượt thêm cả nấc, bỏ lỡ điểm dừng gần hơn một nấc. Dùng
+ * vị trí đứng yên gần nhất nếu quãng lệch giải thích được bằng chính nấc này; lệch xa hơn là vị trí đó đã cũ.
+ */
+export function gestureOrigin(current: number, restY: number | null, firstDelta: number): number {
+  if (restY === null || Math.abs(current - restY) > Math.abs(firstDelta) + POINT_TOLERANCE_PX) return current;
+  return restY;
+}
+
 type SnapState = 'idle' | 'gesture' | 'snapping' | 'settling';
 
 /** Phần DOM của snap: nghe wheel, phát hiện hết cử chỉ, trượt bằng rAF và tự bật/tắt theo media query. */
 export class IntentSnap {
   private state: SnapState = 'idle';
   private startY = 0;
+  /** Vị trí cuộn lúc trang đứng yên gần nhất; null khi chưa biết hoặc đang trượt. */
+  private restY: number | null = null;
   /** Tổng quãng wheel của cử chỉ; dùng thay scrollY vì cuộn gốc còn đang trượt khi hẹn giờ lặng hết. */
   private gestureDelta = 0;
   private snapDirection = 0;
@@ -73,6 +96,7 @@ export class IntentSnap {
 
   private attach(): void {
     window.addEventListener('wheel', this.onWheel, { passive: true });
+    window.addEventListener('scrollend', this.onScrollEnd, { passive: true });
     window.addEventListener('resize', this.onResize);
     window.addEventListener('load', this.onResize);
     for (const type of ['keydown', 'mousedown', 'touchstart'] as const) {
@@ -83,6 +107,7 @@ export class IntentSnap {
   private detach(): void {
     this.cancel();
     window.removeEventListener('wheel', this.onWheel);
+    window.removeEventListener('scrollend', this.onScrollEnd);
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('load', this.onResize);
     for (const type of ['keydown', 'mousedown', 'touchstart'] as const) {
@@ -93,6 +118,11 @@ export class IntentSnap {
   private readonly onResize = (): void => {
     cancelAnimationFrame(this.measureFrame);
     this.measureFrame = requestAnimationFrame(this.remeasure);
+  };
+
+  /** Ghi vị trí đứng yên sau mọi kiểu cuộn (bàn phím, thanh cuộn, quán tính sót) trừ lúc cử chỉ hay lần trượt còn chạy. */
+  private readonly onScrollEnd = (): void => {
+    if (this.state === 'idle' || this.state === 'settling') this.restY = window.scrollY;
   };
 
   private readonly onWheel = (event: WheelEvent): void => {
@@ -110,7 +140,7 @@ export class IntentSnap {
     if (this.state === 'settling' && quietFor < INERTIA_QUIET_MS) return;
     if (this.state !== 'gesture') {
       this.state = 'gesture';
-      this.startY = window.scrollY;
+      this.startY = gestureOrigin(window.scrollY, this.restY, delta);
       this.gestureDelta = 0;
     }
     this.gestureDelta += delta;
@@ -142,16 +172,20 @@ export class IntentSnap {
     const target = Math.min(maxScroll, Math.ceil(point) + PAST_THRESHOLD_PX);
     const startedAt = performance.now();
     this.state = 'snapping';
+    // Vị trí đứng yên cũ không còn đúng khi trang đã rời đi; bị huỷ giữa chừng thì cử chỉ sau lấy scrollY.
+    this.restY = null;
     this.snapDirection = Math.sign(target - from);
     const step = (now: number): void => {
       const progress = clamp((now - startedAt) / SNAP_DURATION_MS);
+      const eased = from + (target - from) * easeInOutCubic(progress);
       // 'instant' để không cộng dồn với scroll-behavior: smooth trên html.
-      window.scrollTo({ top: from + (target - from) * easeInOutCubic(progress), behavior: 'instant' });
+      window.scrollTo({ top: aheadOnPath(eased, window.scrollY, target, this.snapDirection), behavior: 'instant' });
       if (progress < 1) {
         this.frame = requestAnimationFrame(step);
         return;
       }
       this.state = 'settling';
+      this.restY = window.scrollY;
     };
     this.frame = requestAnimationFrame(step);
   }
