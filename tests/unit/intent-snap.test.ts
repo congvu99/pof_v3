@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { easeInOutCubic, mergeStops, pickTarget } from '../../src/cinematic/intent-snap';
+import { aheadOnPath, easeInOutCubic, gestureOrigin, mergeStops, pickTarget } from '../../src/cinematic/intent-snap';
 
 const POINTS = [0, 1000, 2500, 4000];
 const THRESHOLD = 40;
@@ -50,6 +50,39 @@ describe('easeInOutCubic', () => {
     expect(easeInOutCubic(0.5)).toBe(0.5);
     expect(easeInOutCubic(1)).toBe(1);
     expect(easeInOutCubic(0.25) + easeInOutCubic(0.75)).toBeCloseTo(1);
+  });
+});
+
+describe('aheadOnPath', () => {
+  it('trượt xuống: cuộn gốc đi trước đường trượt thì giữ, không kéo lùi', () => {
+    expect(aheadOnPath(1200, 1350, 2500, 1)).toBe(1350);
+    expect(aheadOnPath(1200, 1100, 2500, 1)).toBe(1200);
+  });
+
+  it('trượt lên: giữ chỗ cao hơn theo hướng trượt', () => {
+    expect(aheadOnPath(1800, 1650, 1000, -1)).toBe(1650);
+    expect(aheadOnPath(1800, 1900, 1000, -1)).toBe(1800);
+  });
+
+  it('không vượt đích dù cuộn gốc đã đi quá', () => {
+    expect(aheadOnPath(2400, 2600, 2500, 1)).toBe(2500);
+    expect(aheadOnPath(1100, 900, 1000, -1)).toBe(1000);
+  });
+});
+
+describe('gestureOrigin', () => {
+  it('cuộn gốc đã chạy trước listener: lấy vị trí đứng yên trước nấc', () => {
+    expect(gestureOrigin(1120, 1000, 120)).toBe(1000);
+    expect(gestureOrigin(880, 1000, -120)).toBe(1000);
+  });
+
+  it('cuộn gốc chưa chạy (cuộn mượt): vị trí hiện tại trùng vị trí đứng yên', () => {
+    expect(gestureOrigin(1000, 1000, 120)).toBe(1000);
+  });
+
+  it('chưa biết vị trí đứng yên hoặc đã lệch xa hơn một nấc thì lấy vị trí hiện tại', () => {
+    expect(gestureOrigin(1120, null, 120)).toBe(1120);
+    expect(gestureOrigin(1500, 1000, 120)).toBe(1500);
   });
 });
 

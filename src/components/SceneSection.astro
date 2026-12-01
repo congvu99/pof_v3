@@ -156,12 +156,17 @@ const poster = `/posters/${id}`;
       min-height: 160svh;
     }
 
+    /*
+     * Khối chảy theo trang canh đầu, không canh giữa: ở điểm đọc (mép section thấp hơn đỉnh màn hình 3%)
+     * đầu khối cách đỉnh 5rem như chữ dính của các chặng, nên khối vừa khung ngay ở điểm snap. Canh giữa
+     * khối cao 160svh đẩy nửa dưới khung xuống dưới dải letterbox.
+     */
     .scene--flow .scene-content {
       position: static;
       height: auto;
       max-width: min(64rem, 100%);
-      padding: 7rem 0 5rem;
-      justify-content: center;
+      padding: calc(5rem - 3svh) 0 5rem;
+      justify-content: flex-start;
     }
   }
 
